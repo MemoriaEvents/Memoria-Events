@@ -190,6 +190,7 @@ textarea{min-height:80px;resize:vertical}
 .jauge em{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;opacity:.6}
 .reco{background:#E1E9D8;color:#3F5A33;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14.5px}
 .reco.alerte{background:#F3DDD6;color:var(--alerte)}
+.reco.relance{background:#F1E2CC;color:#7A4E22}
 .releve{flex-direction:column;align-items:stretch;gap:10px}
 .r-h{display:flex;align-items:center;gap:12px}
 .r-c{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
@@ -287,6 +288,8 @@ const DEFAUT_PARAMS = {
   fiscal: { charges: 21.2, abattement: 50, parts: 2.5, autresRevenus: 0, coutKm: 0.3, allersRetours: 1 },
   mentionTVA: '', iban: '', mentionsFacture: '',
   msgDevis: 'Bonjour {prenom},\n\nVeuillez trouver ci-joint votre devis {numero} pour votre événement du {date}, d’un montant de {total} TTC.\n\nPour confirmer votre réservation, il vous suffit de me renvoyer le devis signé accompagné de l’acompte.\n\nJe reste à votre disposition pour toute question.\n\nBelle journée,\nMemoria Events',
+  relanceJours: 5,
+  msgRelance: 'Bonjour {prenom},\n\nJe me permets de revenir vers vous concernant le devis que je vous ai envoyé pour votre événement du {date}. Avez-vous pu en prendre connaissance ?\n\nJe reste disponible pour toute question ou pour adapter la prestation à vos envies. Pour rappel, la date n’est définitivement réservée qu’à réception du devis signé et de l’acompte.\n\nBelle journée,\nMemoria Events',
   msgFacture: 'Bonjour {prenom},\n\nVeuillez trouver ci-joint la facture {numero} d’un montant de {total} TTC.\n\nMerci encore pour votre confiance !\n\nMemoria Events'
 };
 
@@ -505,6 +508,7 @@ function rendre() {
   else if (v === 'clients') app.innerHTML = vueListeClients();
   else if (v === 'stats') app.innerHTML = vueStats();
   else if (v === 'conso') app.innerHTML = vueConso();
+  else if (v === 'relances') app.innerHTML = vueRelances();
   else if (v === 'depenses') app.innerHTML = vueListeDepenses();
   else if (v === 'depense' && id) app.innerHTML = vueDepense(id);
   else if (v === 'reglages') app.innerHTML = vueReglages();
@@ -589,8 +593,9 @@ function vueAccueil() {
   let liste, titre;
   if (jourSel) { titre = 'Le ' + frDate(jourSel); liste = parJour[jourSel] || []; }
   else { titre = 'Prochains événements'; liste = evs.filter(d => d.evenement.date >= auj).sort((a, b) => a.evenement.date.localeCompare(b.evenement.date)).slice(0, 12); }
-  const al = alertesStock();
+  const al = alertesStock(), rel = devisARelancer();
   return `
+  ${rel.length ? `<a class="reco relance" href="#relances" style="display:block;text-decoration:none">🔔 <b>${rel.length} devis à relancer</b> : ${rel.slice(0, 3).map(d => esc(nomClient(d.client))).join(', ')}${rel.length > 3 ? '…' : ''} · Voir</a>` : ''}
   ${al.length ? `<a class="reco alerte" href="#conso" style="display:block;text-decoration:none">⚠️ <b>Stock bas</b> : ${al.map(x => `${x.nom} (${x.alerte ? x.stock : Math.max(0, x.apres) + ' après les événements à venir'})`).join(', ')}</a>` : ''}
   <div class="stats">
     <div class="stat"><b>${euro(signesMois).replace(',00', '')}</b><span>Signé ce mois</span></div>
@@ -1229,7 +1234,8 @@ function vueReglages() {
     <p class="aide">Autres revenus : salaires et autres revenus nets imposables du foyer (hors photobooth), comme sur ta déclaration. Ils déterminent ta tranche d’impôt ; à 0, l’impôt est calculé comme si le photobooth était le seul revenu du foyer. Barème de l’impôt 2026.</p></div>
   <div class="carte"><h2 style="margin-top:0">Messages d’envoi</h2>
     <p class="aide" style="margin:-4px 0 12px">Mots remplacés automatiquement : {prenom} {nom} {numero} {total} {date}</p>
-    ${champ('msgDevis', 'Message avec un devis', 'textarea')}${champ('msgFacture', 'Message avec une facture', 'textarea')}</div>
+    ${champ('msgDevis', 'Message avec un devis', 'textarea')}${champ('msgFacture', 'Message avec une facture', 'textarea')}
+    ${champ('relanceJours', 'Proposer une relance après (jours)', 'number')}${champ('msgRelance', 'Message de relance', 'textarea')}</div>
   <button class="btn" style="width:100%" data-act="sauverParams">Enregistrer les réglages</button>
   <div class="carte" style="margin-top:16px"><h2 style="margin-top:0">Connexion</h2>
     <p class="aide" style="margin-top:0">${CFG.local ? 'Mode essai : les données sont seulement sur cet appareil.' : 'Relié au classeur Google Sheets.'}</p>
@@ -1569,6 +1575,51 @@ function telecharger(blob, nom) {
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
 
+// ---------- relances des devis envoyés ----------
+function dernierContact(d) { const r = (d.relances || []).map(x => x.date).sort().pop(); return r || d.envoyeLe || d.date || ''; }
+function devisARelancer() {
+  const P = params(), auj = aujourdhui(), delai = +P.relanceJours || 5;
+  return S.devis.filter(d => d.statut === 'Envoyé' && !d.pasDeRelance && (!d.relanceReportee || d.relanceReportee <= auj) && dernierContact(d) && plusJours(dernierContact(d).slice(0, 10), delai) <= auj)
+    .sort((a, b) => dernierContact(a).localeCompare(dernierContact(b)));
+}
+function joursDepuis(s) { return Math.round((new Date(aujourdhui() + 'T12:00:00') - new Date(String(s).slice(0, 10) + 'T12:00:00')) / 864e5); }
+function vueRelances() {
+  const l = devisARelancer();
+  return `
+  <button class="retour" data-act="retour" data-v="#accueil">‹ Agenda</button>
+  <div class="entete"><h1>Relances</h1></div>
+  <p class="aide" style="margin:-6px 0 12px">Devis envoyés sans réponse depuis ${+params().relanceJours || 5} jours ou plus. Le message de relance se règle dans Réglages.</p>
+  <div class="liste">${l.map(d => {
+    const n = (d.relances || []).length;
+    return `<div class="item releve">
+      <div class="r-h"><div class="gauche"><a class="t" href="#devis/${d.id}" style="color:inherit;text-decoration:none">${esc(nomClient(d.client) || 'Sans nom')}</a>
+        <div class="s">${d.evenement?.date ? 'Événement du ' + frDate(d.evenement.date) + ' · ' : ''}${n ? `relancé ${n} fois, dernière il y a ${joursDepuis(dernierContact(d))} j` : `envoyé il y a ${joursDepuis(dernierContact(d))} jours`}</div></div></div>
+      <div class="actions">
+        ${d.client?.telephone ? `<button class="btn petit" data-act="relancer" data-v="${d.id}" data-mode="whatsapp">WhatsApp</button>` : ''}
+        ${d.client?.email ? `<button class="btn petit ${d.client?.telephone ? '' : 'large'}" data-act="relancer" data-v="${d.id}" data-mode="mail">E-mail</button>` : ''}
+        <button class="btn sec petit" data-act="reporter" data-v="${d.id}">Plus tard (+3 j)</button>
+        <button class="btn sec petit" data-act="pasRelance" data-v="${d.id}">Ne pas relancer</button>
+      </div></div>`;
+  }).join('') || '<div class="vide">Aucune relance à faire pour le moment 🎉</div>'}</div>`;
+}
+async function relancer(id, mode) {
+  const d = S.devis.find(x => x.id === id); if (!d) return;
+  const P = params(), msg = message(P.msgRelance, d);
+  const noter = () => { d.relances = [...(d.relances || []), { date: new Date().toISOString(), mode }]; enregistrer('devis', d); rendre(); };
+  if (mode === 'whatsapp') {
+    window.open(`https://wa.me/${telWa(d.client.telephone)}?text=${encodeURIComponent(msg)}`, '_blank');
+    noter(); toast('Relance notée'); return;
+  }
+  if (CFG.local) { location.href = `mailto:${encodeURIComponent(d.client.email)}?subject=${encodeURIComponent('Votre devis – ' + P.entreprise.nom)}&body=${encodeURIComponent(msg)}`; noter(); return; }
+  if (!confirm(`Envoyer la relance à ${d.client.email} (avec le devis en pièce jointe) ?`)) return;
+  toast('Envoi de la relance…');
+  try {
+    const octets = params().joindreCGP !== false ? await avecCGP(await fairePDFAjuste('DEVIS', d)) : new Uint8Array((await fairePDFAjuste('DEVIS', d)).output('arraybuffer'));
+    await api('email', { to: d.client.email, sujet: `Votre devis – ${P.entreprise.nom}`, message: msg, nomFichier: `Devis ${d.numero} - ${nomClient(d.client)}.pdf`.replace(/[\\/:*?"<>|]/g, ''), base64: enBase64(octets), nomExpediteur: P.entreprise.nom, repondreA: P.entreprise.email });
+    noter(); toast('Relance envoyée à ' + d.client.email);
+  } catch (e) { toast('Envoi impossible : vérifie ta connexion.'); }
+}
+
 async function actionPDF(mode) {
   const devis = typeBrouillon === 'devis';
   if (devis && !validerDevis()) return;
@@ -1580,7 +1631,7 @@ async function actionPDF(mode) {
   const doc = { output: t => t === 'blob' ? new Blob([octets], { type: 'application/pdf' }) : 'data:application/pdf;base64,' + enBase64(octets) };
   const nom = `${devis ? 'Devis' : 'Facture'} ${o.numero} - ${nomClient(o.client)}.pdf`.replace(/[\\/:*?"<>|]/g, '');
   const P = params(), msg = message(devis ? P.msgDevis : P.msgFacture, o);
-  const marquerEnvoye = () => { if (devis && o.statut === 'Brouillon') { o.statut = 'Envoyé'; enregistrer('devis', o); brouillon.statut = 'Envoyé'; const s = document.querySelector('[data-k="statut"]'); if (s) s.value = 'Envoyé'; } };
+  const marquerEnvoye = () => { if (devis && !o.envoyeLe) { o.envoyeLe = new Date().toISOString(); enregistrer('devis', o); brouillon.envoyeLe = o.envoyeLe; } if (devis && o.statut === 'Brouillon') { o.statut = 'Envoyé'; enregistrer('devis', o); brouillon.statut = 'Envoyé'; const s = document.querySelector('[data-k="statut"]'); if (s) s.value = 'Envoyé'; } };
 
   if (mode === 'voir') {
     const blob = doc.output('blob');
@@ -1702,7 +1753,7 @@ const ACT = {
     effacer('clients', brouillon.id); toast('Client supprimé'); aller('#clients');
   },
   sauverParams: () => {
-    ['acompte', 'validite'].forEach(k => brouillon[k] = +brouillon[k] || DEFAUT_PARAMS[k]);
+    ['acompte', 'validite', 'relanceJours'].forEach(k => brouillon[k] = +brouillon[k] || DEFAUT_PARAMS[k]);
     brouillon.caution = brouillon.caution === '' ? 0 : (+brouillon.caution || 0);
     Object.keys(brouillon.prix).forEach(k => brouillon.prix[k] = +brouillon.prix[k] || 0);
     Object.keys(brouillon.fiscal).forEach(k => brouillon.fiscal[k] = +brouillon.fiscal[k] || 0);
@@ -1722,6 +1773,9 @@ const ACT = {
   stockPlus: el => majStock(el.dataset.v, b => b.ts ? { ...b, qte: (+b.qte || 0) + 1 } : { qte: 1, ts: new Date().toISOString() }),
   stockMoins: el => { if (!(etatStocks()[el.dataset.v].stock > 0)) return; majStock(el.dataset.v, b => ({ ...b, qte: (+b.qte || 0) - 1 })); },
   realiser: () => { brouillon.statut = 'Réalisé'; brouillon.realiseLe = aujourdhui(); if (validerDevis()) { toast('Événement finalisé ✓'); rendre(); } },
+  relancer: el => relancer(el.dataset.v, el.dataset.mode),
+  reporter: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.relanceReportee = plusJours(aujourdhui(), 3); enregistrer('devis', d); toast('Je te le rappellerai dans 3 jours'); rendre(); },
+  pasRelance: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.pasDeRelance = true; enregistrer('devis', d); toast('Plus de relance pour ce devis'); rendre(); },
   annee: el => { anneeStats = (anneeStats || +aujourdhui().slice(0, 4)) + (+el.dataset.v); rendre(); },
   sauvegarde: () => telecharger(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }), `memoria-sauvegarde-${aujourdhui()}.json`)
 };
@@ -1750,6 +1804,7 @@ function surSaisie(ev) {
   const k = el.dataset.k; if (!k || !brouillon) return;
   const v = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? '' : +el.value) : el.value;
   ecrireChemin(brouillon, k, v);
+  if (typeBrouillon === 'devis' && k === 'statut' && v === 'Envoyé' && !brouillon.envoyeLe) brouillon.envoyeLe = new Date().toISOString();
   if (typeBrouillon === 'devis') majRecap();
 }
 document.addEventListener('input', surSaisie);
