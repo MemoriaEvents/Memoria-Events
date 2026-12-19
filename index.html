@@ -244,7 +244,7 @@ const DEFAUT_PARAMS = {
   entreprise: { nom: 'Memoria Events', adresse: '', telephone: '', email: '', site: '', siret: '' },
   prix: { ESSENTIEL: 350, PREMIUM: 520, LUXE: 690, anim4: 80, anim6: 120, anim8: 160, livreOr: 70, cle: 30, fond: 60, heureSup: 50 },
   acompte: 30, validite: 30,
-  fiscal: { charges: 21.2, abattement: 50, parts: 2.5, autresRevenus: 0, carburant: 2, conso: 7, allersRetours: 1 },
+  fiscal: { charges: 21.2, abattement: 50, parts: 2.5, autresRevenus: 0, coutKm: 0.3, allersRetours: 1 },
   mentionTVA: '', iban: '', mentionsFacture: '',
   msgDevis: 'Bonjour {prenom},\n\nVeuillez trouver ci-joint votre devis {numero} pour votre événement du {date}, d’un montant de {total} TTC.\n\nPour confirmer votre réservation, il vous suffit de me renvoyer le devis signé accompagné de l’acompte.\n\nJe reste à votre disposition pour toute question.\n\nBelle journée,\nMemoria Events',
   msgFacture: 'Bonjour {prenom},\n\nVeuillez trouver ci-joint la facture {numero} d’un montant de {total} TTC.\n\nMerci encore pour votre confiance !\n\nMemoria Events'
@@ -398,7 +398,7 @@ function impotActivite(caAnnuel) {
 }
 function carburant(d) {
   const f = params().fiscal, km = (+d.km || 0) * 2 * (+f.allersRetours || 1);
-  return arrondi(km * (+f.conso || 0) / 100 * (+f.carburant || 0));
+  return arrondi(km * (f.coutKm === '' || f.coutKm == null ? 0.3 : +f.coutKm));
 }
 // estimation du net pour une prestation
 function netPrestation(d) {
@@ -668,7 +668,7 @@ function majRecap() {
     <details><summary>Acompte ${params().acompte} % : ${euro(c.acompte)} · Solde : ${euro(c.solde)} ▾</summary>
     ${c.lignes.map(l => `<div class="lg"><span>${esc(l.designation)}</span><span>${euro(l.montant)}</span></div>`).join('')}
     ${(() => { const n = netPrestation(brouillon), f = params().fiscal; return `
-    <div class="lg" style="margin-top:6px"><span>Carburant estimé (${String((+brouillon.km || 0) * 2 * (+f.allersRetours || 1)).replace('.', ',')} km)</span><span>- ${euro(n.carb)}</span></div>
+    <div class="lg" style="margin-top:6px"><span>Coût kilométrique (${String((+brouillon.km || 0) * 2 * (+f.allersRetours || 1)).replace('.', ',')} km × ${String(f.coutKm).replace('.', ',')} €)</span><span>- ${euro(n.carb)}</span></div>
     <div class="lg"><span>Charges sociales (${String(f.charges).replace('.', ',')} %)</span><span>- ${euro(n.charges)}</span></div>
     <div class="lg"><span>Impôt estimé</span><span>- ${euro(n.impot)}</span></div>
     <div class="lg" style="font-weight:600;color:#fff"><span>Net estimé pour toi</span><span>${euro(n.net)}</span></div>`; })()}</details>
@@ -982,8 +982,7 @@ function vueReglages() {
     <div class="grille">
       ${champ('fiscal.charges', 'Charges sociales (% du CA)', 'number')}${champ('fiscal.abattement', 'Abattement fiscal (%)', 'number')}
       ${champ('fiscal.parts', 'Nombre de parts', 'number')}${champ('fiscal.autresRevenus', 'Autres revenus imposables du foyer (€/an)', 'number')}
-      ${champ('fiscal.carburant', 'Prix du carburant (€/L)', 'number')}${champ('fiscal.conso', 'Consommation (L/100 km)', 'number')}
-      ${champ('fiscal.allersRetours', 'Allers-retours par prestation', 'number', 'large')}
+      ${champ('fiscal.coutKm', 'Coût kilométrique réel (€/km)', 'number')}${champ('fiscal.allersRetours', 'Allers-retours par prestation', 'number')}
     </div>
     <p class="aide">Autres revenus : salaires et autres revenus nets imposables du foyer (hors photobooth), comme sur ta déclaration. Ils déterminent ta tranche d’impôt ; à 0, l’impôt est calculé comme si le photobooth était le seul revenu du foyer. Barème de l’impôt 2026.</p></div>
   <div class="carte"><h2 style="margin-top:0">Messages d’envoi</h2>
