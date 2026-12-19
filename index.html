@@ -138,6 +138,27 @@ textarea{min-height:80px;resize:vertical}
 .cal-g button .pts i.Signé{background:var(--ok)}
 .cal-g button .pts i.Brouillon{background:#CDBBA5}
 .cal-g button.sel .pts i{background:#fff}
+.annee{display:flex;align-items:center;gap:8px}
+.annee button{border:0;background:var(--sable);width:34px;height:34px;border-radius:50%;font-size:18px}
+.annee b{font-family:"Cormorant Garamond",serif;font-size:22px;color:var(--brun-f)}
+.ca-carte{background:var(--brun-f);color:#F5EDE0}
+.ca-carte span{font-size:13px;opacity:.85}
+.ca-carte b{display:block;font-family:"Cormorant Garamond",serif;font-size:40px;color:#fff;line-height:1.15;margin:2px 0}
+.ca-carte small{font-size:12px;opacity:.7}
+.legende{display:flex;gap:14px;font-size:12px;color:var(--doux);margin-bottom:10px;flex-wrap:wrap}
+.legende i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.bs{background:var(--caramel)} .be{background:var(--brun)}
+.mois-g{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end}
+.mois-col{display:flex;flex-direction:column;align-items:center;gap:4px}
+.mois-col span{font-size:11px;color:var(--doux)}
+.mois-b{height:130px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px}
+.mois-b i{display:block;width:42%;border-radius:3px 3px 0 0;min-height:1px}
+.hb{margin-bottom:12px}
+.hb-t{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.hb-f{height:8px;background:var(--sable);border-radius:4px;overflow:hidden}
+.hb-f i{display:block;height:100%;background:var(--brun);border-radius:4px}
+.hb small{font-size:12px;color:var(--doux)}
+@media(max-width:899px){#nav a{font-size:10.5px}}
 #toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(var(--nav) + var(--sab) + 20px);z-index:100;background:var(--brun-f);color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
 #toast.vu{opacity:1;transform:translateX(-50%)}
 .connexion{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
@@ -164,6 +185,7 @@ body.sans-nav{padding-left:0}
   <a href="#accueil" data-v="accueil"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Agenda</a>
   <a href="#devis" data-v="devis"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Devis</a>
   <a href="#factures" data-v="factures"><svg viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Factures</a>
+  <a href="#stats" data-v="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</a>
   <a href="#clients" data-v="clients"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.7 2.5 3 5.2"/></svg>Clients</a>
   <a href="#reglages" data-v="reglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</a>
 </nav>
@@ -343,6 +365,7 @@ function rendre() {
   else if (v === 'factures') app.innerHTML = vueListeFactures();
   else if (v === 'client' && id) app.innerHTML = vueClient(id);
   else if (v === 'clients') app.innerHTML = vueListeClients();
+  else if (v === 'stats') app.innerHTML = vueStats();
   else if (v === 'reglages') app.innerHTML = vueReglages();
   else app.innerHTML = vueAccueil();
   if (typeBrouillon === 'devis') majDevis();
@@ -684,6 +707,90 @@ function vueClient(id) {
   ${existe ? `<h2>Devis</h2><div class="liste">${dv.map(d => `<a class="item" href="#devis/${d.id}"><div class="gauche"><div class="t">${esc(d.numero)}</div><div class="s">${d.evenement?.date ? frDate(d.evenement.date) : 'date à définir'} · ${esc(d.formule || '')}</div></div><div class="droite">${euro(d.total)}<br><span class="badge ${esc(d.statut)}">${esc(d.statut)}</span></div></a>`).join('') || '<div class="vide">Aucun devis.</div>'}</div>
   ${fa.length ? `<h2>Factures</h2><div class="liste">${fa.map(f => `<a class="item" href="#facture/${f.id}"><div class="gauche"><div class="t">${esc(f.numero)}</div><div class="s">${frDate(f.date)}</div></div><div class="droite">${euro(f.total)}<br><span class="badge ${statutFacture(f).split(' ')[0]}">${statutFacture(f)}</span></div></a>`).join('')}</div>` : ''}
   <div style="margin-top:16px"><button class="btn danger" style="width:100%" data-act="supprimerClient">Supprimer ce client</button></div>` : ''}`;
+}
+
+// ---------- statistiques ----------
+let anneeStats = null;
+function paiementsFacture(f) {
+  const p = [];
+  if (f.acomptePaye) p.push({ date: f.acompteDate || f.date, montant: +f.acompte || 0 });
+  if (f.soldePaye) p.push({ date: f.soldeDate || f.date, montant: arrondi((+f.total || 0) - (+f.acompte || 0)) });
+  return p;
+}
+function vueStats() {
+  const an = anneeStats || +aujourdhui().slice(0, 4), A = String(an);
+  const signes = S.devis.filter(d => d.statut === 'Signé' && (d.evenement?.date || d.date || '').startsWith(A));
+  const caSigne = arrondi(signes.reduce((s, d) => s + (+d.total || 0), 0));
+  const paiements = S.factures.flatMap(paiementsFacture).filter(p => (p.date || '').startsWith(A));
+  const caEncaisse = arrondi(paiements.reduce((s, p) => s + p.montant, 0));
+  const reste = arrondi(signes.reduce((s, d) => {
+    const f = S.factures.find(x => x.devisId === d.id);
+    return s + Math.max(0, (+d.total || 0) - (f ? paiementsFacture(f).reduce((t, p) => t + p.montant, 0) : 0));
+  }, 0));
+  const nb = signes.length, panier = nb ? arrondi(caSigne / nb) : 0;
+  const crees = S.devis.filter(d => (d.date || '').startsWith(A) && d.statut !== 'Brouillon');
+  const taux = crees.length ? Math.round(crees.filter(d => d.statut === 'Signé').length * 100 / crees.length) : null;
+
+  // par mois
+  const mS = Array(12).fill(0), mE = Array(12).fill(0);
+  signes.forEach(d => { const m = +(d.evenement?.date || d.date).slice(5, 7) - 1; mS[m] += +d.total || 0; });
+  paiements.forEach(p => { mE[+p.date.slice(5, 7) - 1] += p.montant; });
+  const max = Math.max(1, ...mS, ...mE);
+  const barres = mS.map((v, i) => `
+    <div class="mois-col" title="${MOIS[i]} : signé ${euro(v)} · encaissé ${euro(mE[i])}">
+      <div class="mois-b"><i class="bs" style="height:${v / max * 100}%"></i><i class="be" style="height:${mE[i] / max * 100}%"></i></div>
+      <span>${MOIS_C[i].charAt(0).toUpperCase()}</span></div>`).join('');
+
+  // formules et options
+  const parF = {};
+  signes.forEach(d => { const k = d.formule || 'Autre'; parF[k] = parF[k] || { n: 0, ca: 0 }; parF[k].n++; parF[k].ca += +d.total || 0; });
+  const maxF = Math.max(1, ...Object.values(parF).map(x => x.ca));
+  const opts = { 'Animateur': 0, 'Livre d’or': 0, 'Clé USB': 0, 'Fond décoratif': 0, 'Heures supplémentaires': 0 };
+  signes.forEach(d => {
+    const o = d.options || {}, F = FORMULES[d.formule];
+    if (+o.animateur) opts['Animateur']++;
+    if (o.livreOr && !(F && F.plus.includes('livreOr'))) opts['Livre d’or']++;
+    if (o.cle && !(F && F.plus.includes('cle'))) opts['Clé USB']++;
+    if (o.fond && !(F && F.plus.includes('fond'))) opts['Fond décoratif']++;
+    if (+o.heuresSup > 0) opts['Heures supplémentaires']++;
+  });
+  const parType = {};
+  signes.forEach(d => { const t = d.evenement?.type || 'Non précisé'; parType[t] = (parType[t] || 0) + 1; });
+
+  const ligneBarre = (lab, val, pct, sous) => `<div class="hb"><div class="hb-t"><span>${esc(lab)}</span><b>${val}</b></div>
+    <div class="hb-f"><i style="width:${Math.max(2, pct)}%"></i></div>${sous ? `<small>${sous}</small>` : ''}</div>`;
+
+  return `
+  <div class="entete"><h1>Statistiques</h1>
+    <div class="annee"><button data-act="annee" data-v="-1" aria-label="Année précédente">‹</button><b>${an}</b><button data-act="annee" data-v="1" aria-label="Année suivante">›</button></div></div>
+  <div class="carte ca-carte">
+    <span>Chiffre d’affaires encaissé en ${an}</span>
+    <b>${euro(caEncaisse)}</b>
+    <small>Sommes réellement reçues (acomptes et soldes cochés dans les factures)</small>
+  </div>
+  <div class="stats" style="grid-template-columns:repeat(2,1fr)">
+    <div class="stat"><b>${euro(caSigne)}</b><span>CA signé (événements ${an})</span></div>
+    <div class="stat"><b>${euro(reste)}</b><span>Reste à encaisser</span></div>
+    <div class="stat"><b>${nb}</b><span>Événement${nb > 1 ? 's' : ''} signé${nb > 1 ? 's' : ''}</span></div>
+    <div class="stat"><b>${euro(panier)}</b><span>Panier moyen</span></div>
+    <div class="stat"><b>${crees.length}</b><span>Devis envoyés</span></div>
+    <div class="stat"><b>${taux === null ? '—' : taux + ' %'}</b><span>Taux de signature</span></div>
+  </div>
+  <div class="carte">
+    <h2 style="margin-top:0">Par mois</h2>
+    <div class="legende"><span><i class="bs"></i>Signé (date de l’événement)</span><span><i class="be"></i>Encaissé</span></div>
+    <div class="mois-g">${barres}</div>
+  </div>
+  <div class="carte">
+    <h2 style="margin-top:0">Par formule</h2>
+    ${Object.keys(parF).length ? Object.entries(parF).sort((a, b) => b[1].ca - a[1].ca).map(([k, x]) => ligneBarre(k, euro(x.ca), x.ca / maxF * 100, `${x.n} événement${x.n > 1 ? 's' : ''}`)).join('') : '<div class="vide" style="padding:10px">Aucun devis signé cette année.</div>'}
+  </div>
+  <div class="carte">
+    <h2 style="margin-top:0">Options vendues</h2>
+    ${nb ? Object.entries(opts).map(([k, n]) => ligneBarre(k, n, n / nb * 100, `${Math.round(n * 100 / nb)} % des événements`)).join('') : '<div class="vide" style="padding:10px">Aucun devis signé cette année.</div>'}
+  </div>
+  ${nb ? `<div class="carte"><h2 style="margin-top:0">Types d’événements</h2>
+    ${Object.entries(parType).sort((a, b) => b[1] - a[1]).map(([t, n]) => ligneBarre(t, n, n / nb * 100)).join('')}</div>` : ''}`;
 }
 
 // ---------- réglages ----------
@@ -1136,6 +1243,7 @@ const ACT = {
     enregistrerParams(clone(brouillon)); toast('Réglages enregistrés');
   },
   changerConnexion: () => { CFG = null; ecrire('memoria_cfg', null); rendre(); },
+  annee: el => { anneeStats = (anneeStats || +aujourdhui().slice(0, 4)) + (+el.dataset.v); rendre(); },
   sauvegarde: () => telecharger(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }), `memoria-sauvegarde-${aujourdhui()}.json`)
 };
 
