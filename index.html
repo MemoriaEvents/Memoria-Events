@@ -1548,7 +1548,7 @@ async function actionPDF(mode) {
     toast('Envoi en cours…');
     try {
       await api('email', {
-        to, sujet: `${devis ? 'Votre devis' : 'Votre facture'} ${o.numero} – ${P.entreprise.nom}`, message: msg,
+        to, sujet: devis ? `Votre devis – ${P.entreprise.nom}` : `Votre facture ${o.numero} – ${P.entreprise.nom}`, message: msg,
         nomFichier: nom, base64: doc.output('datauristring').split(',')[1],
         nomExpediteur: P.entreprise.nom, repondreA: P.entreprise.email
       });
