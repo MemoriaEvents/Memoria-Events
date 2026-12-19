@@ -1294,11 +1294,28 @@ async function fairePDF(genre, o, K = 0) {
   };
   const paragraphe = (s, taille, inter) => {
     police('helvetica', 'normal', taille || 10, TX);
-    const l = doc.splitTextToSize(tx(s), CW);
+    const l = decoupe(s, CW);
     const il = (inter || 5) - 0.25 * K;
     place(l.length * il + 2);
-    doc.text(l, M, y, { lineHeightFactor: 1.45 - 0.05 * K });
+    justifie(l, M, y, CW, 1.45 - 0.05 * K);
     y += l.length * il + 2.5 - 0.4 * K;
+  };
+  // découpe un texte en lignes et note la dernière ligne de chaque paragraphe
+  const decoupe = (s, largeur) => {
+    const out = []; out.fins = new Set();
+    tx(s).split('\n').forEach(par => { const l = par.trim() ? doc.splitTextToSize(par, largeur) : ['']; l.forEach(x => out.push(x)); out.fins.add(out.length - 1); });
+    return out;
+  };
+  // texte aligné des deux côtés (la dernière ligne de chaque paragraphe reste à gauche)
+  const justifie = (lignes, x, y0, largeur, lh) => {
+    const pas = doc.getFontSize() * lh / doc.internal.scaleFactor;
+    lignes.forEach((ligne, i) => {
+      const fin = i === lignes.length - 1 || lignes.fins?.has(i);
+      const mots = ligne.trim().split(/ +/);
+      if (fin || mots.length < 2) { doc.text(ligne, x, y0 + i * pas); return; }
+      const ecart = (largeur - doc.getTextWidth(mots.join(''))) / (mots.length - 1);
+      let cx = x; mots.forEach(m => { doc.text(m, cx, y0 + i * pas); cx += doc.getTextWidth(m) + ecart; });
+    });
   };
   const titre = s => {
     place(16);
@@ -1436,10 +1453,10 @@ async function fairePDF(genre, o, K = 0) {
     titre('Autorisation du droit à l’image');
     const caseTexte = s => {
       police('helvetica', 'normal', 10, TX);
-      const l = doc.splitTextToSize(tx(s), CW - 6);
+      const l = decoupe(s, CW - 6);
       place(l.length * 5 + 3);
       doc.setDrawColor(...TX); doc.setLineWidth(0.25); doc.rect(M + 0.5, y - 2.8, 2.9, 2.9);
-      doc.text(l, M + 5.5, y, { lineHeightFactor: 1.45 - 0.05 * K });
+      justifie(l, M + 5.5, y, CW - 6, 1.45 - 0.05 * K);
       y += l.length * (5 - 0.25 * K) + 2.5 - 0.4 * K;
     };
     caseTexte(`J’autorise ${nomE} à utiliser des photographies de l’installation du photobooth réalisées lors de mon événement à des fins de communication (site internet, réseaux sociaux, supports promotionnels).`);
