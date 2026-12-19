@@ -1262,7 +1262,8 @@ function chargerLogo() {
 const WIN = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
 const tx = s => String(s ?? '').replace(/[\u00A0\u202F]/g, ' ').split('').filter(ch => ch.charCodeAt(0) < 256 || WIN.includes(ch)).join('');
 
-async function fairePDF(genre, o) {
+async function fairePDF(genre, o, K = 0) {
+  // K : niveau de compactage (0 à 3) pour que le devis tienne sur 2 pages
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   if (window.CORMORANT_600) {
@@ -1294,14 +1295,15 @@ async function fairePDF(genre, o) {
   const paragraphe = (s, taille, inter) => {
     police('helvetica', 'normal', taille || 10, TX);
     const l = doc.splitTextToSize(tx(s), CW);
-    place(l.length * (inter || 5) + 2);
-    doc.text(l, M, y, { lineHeightFactor: 1.45 });
-    y += l.length * (inter || 5) + 2.5;
+    const il = (inter || 5) - 0.25 * K;
+    place(l.length * il + 2);
+    doc.text(l, M, y, { lineHeightFactor: 1.45 - 0.05 * K });
+    y += l.length * il + 2.5 - 0.4 * K;
   };
   const titre = s => {
     place(16);
     police(SERIF, 'bold', 16, BR); T(s, M, y);
-    y += 3; doc.setDrawColor(...BORD); doc.setLineWidth(0.5); doc.line(M, y, W - M, y); y += 7;
+    y += 3; doc.setDrawColor(...BORD); doc.setLineWidth(0.5); doc.line(M, y, W - M, y); y += 7 - K;
   };
 
   fond();
@@ -1338,7 +1340,7 @@ async function fairePDF(genre, o) {
     else { police('helvetica', l.gras ? 'bold' : 'normal', 10, TX); T(l.t, x, yy); }
   });
   ecrireBloc(bP, M + 4); ecrireBloc(bC, bx2 + 4);
-  y += bh + 13;
+  y += bh + 13 - 2.5 * K;
 
   // ---------- événement ----------
   titre('Informations sur l’évènement');
@@ -1356,15 +1358,15 @@ async function fairePDF(genre, o) {
       if (v.length) doc.text(v, x, y + 5);
       h = Math.max(h, 5 + Math.max(v.length, 1) * 4.6);
     });
-    y += h + 2.5;
+    y += h + 2.5 - 0.5 * K;
   }
-  y += 6;
+  y += 6 - 1.5 * K;
 
   // ---------- prestations ----------
   titre('Description de la prestation');
-  const lignes = lignesPDF(o);
+  const lignes = lignesPDF(o, K >= 1);
   const debutTable = y, pagesAvant = doc.getNumberOfPages();
-  const serre = lignes.length > 9, pad = serre ? 2.3 : 3.2;
+  const serre = lignes.length > 9 || K >= 2, pad = serre ? 2.3 : 3.2 - 0.3 * K;
   doc.autoTable({
     startY: y, margin: { left: M, right: M, top: 20, bottom: 16 },
     head: [['Prestation', 'Tarif unitaire (€)']],
@@ -1395,7 +1397,7 @@ async function fairePDF(genre, o) {
   doc.setFillColor(...BR); doc.roundedRect(M, y, CW, 19, 3, 3, 'F');
   police('helvetica', 'normal', 10.5, [255, 255, 255]); T('Total TTC', M + 5, y + 11);
   police(SERIF, 'bold', 24, [255, 255, 255]); T(euro(c.total), W - M - 5, y + 12.3, { align: 'right' });
-  y += 25.5;
+  y += 25.5 - K;
   const tva = P.mentionTVA || 'TVA non applicable, art. 293 B du CGI';
   const mTva = /^tva\b\s*:?\s*/i.exec(tva);
   if (mTva) mixte([['TVA', true], [' : ' + tva.slice(mTva[0].length), false]], M + 1, y, 9.5);
@@ -1407,8 +1409,8 @@ async function fairePDF(genre, o) {
     nouvellePage();
     titre('Validité du devis');
     mixte([[`Le présent devis est valable ${P.validite} jours à compter de sa date d’émission, soit jusqu’au :  `, false], [frDate(plusJours(dDoc, +P.validite || 30)), true], ['.', false]], M, y, 10);
-    y += 11;
-    if (o.notes) { titre('Remarques'); paragraphe(o.notes); y += 4; }
+    y += 11 - 2 * K;
+    if (o.notes) { titre('Remarques'); paragraphe(o.notes); y += 4 - K; }
 
     titre('Conditions de paiement');
     const boite = (x, lab, montant, sous) => {
@@ -1419,7 +1421,7 @@ async function fairePDF(genre, o) {
     };
     boite(M, `Acompte de ${P.acompte} %`, euro(c.acompte), 'à la signature du devis');
     boite(bx2, 'Solde', euro(c.solde), 'le jour de l’événement');
-    y += 32;
+    y += 32 - 2 * K;
     paragraphe(`Acompte de ${P.acompte} % (${euro(c.acompte)}) à la signature du devis, par Wero, virement bancaire ou Paypal. Le devis ne sera considéré comme accepté et la réservation définitivement confirmée qu’à réception de l’acompte.`);
     y += 1.5;
     paragraphe(`Le solde de la prestation (${euro(c.solde)}) devra être réglé au plus tard le jour de l’événement, avant le début de la prestation. Le paiement pourra être effectué par espèces, virement bancaire, Wero ou PayPal. À défaut de réception du paiement dans ce délai, ${nomE} se réserve le droit de ne pas assurer la prestation.`);
@@ -1429,7 +1431,7 @@ async function fairePDF(genre, o) {
       y += 5.2;
       paragraphe('Le chèque de caution n’est pas encaissé : il est restitué à la récupération du matériel, sous réserve de son bon état et du retour de l’ensemble des accessoires.');
     }
-    y += 6;
+    y += 6 - 1.5 * K;
 
     titre('Autorisation du droit à l’image');
     const caseTexte = s => {
@@ -1437,8 +1439,8 @@ async function fairePDF(genre, o) {
       const l = doc.splitTextToSize(tx(s), CW - 6);
       place(l.length * 5 + 3);
       doc.setDrawColor(...TX); doc.setLineWidth(0.25); doc.rect(M + 0.5, y - 2.8, 2.9, 2.9);
-      doc.text(l, M + 5.5, y, { lineHeightFactor: 1.45 });
-      y += l.length * 5 + 2.5;
+      doc.text(l, M + 5.5, y, { lineHeightFactor: 1.45 - 0.05 * K });
+      y += l.length * (5 - 0.25 * K) + 2.5 - 0.4 * K;
     };
     caseTexte(`J’autorise ${nomE} à utiliser des photographies de l’installation du photobooth réalisées lors de mon événement à des fins de communication (site internet, réseaux sociaux, supports promotionnels).`);
     caseTexte(`Je n’autorise pas ${nomE} à utiliser des photographies de mon événement à des fins de communication.`);
@@ -1446,12 +1448,12 @@ async function fairePDF(genre, o) {
     paragraphe('Les photographies publiées respecteront la vie privée des participants. Les visages des enfants seront systématiquement masqués ou rendus non identifiables avant toute publication.');
     y += 1;
     paragraphe(`La signature du présent devis, accompagnée du versement de l’acompte, vaut acceptation des Conditions Générales de Prestation de ${nomE}, remises au Client.`);
-    y += 4;
-    place(40);
+    y += 4 - K;
+    place(40 - 3 * K);
     police('helvetica', 'bold', 10, TX); T('Date : ' + frDate(dDoc), M, y);
     y += 6;
     doc.setDrawColor(...BORD); doc.setLineWidth(0.35);
-    doc.roundedRect(M, y, bw, 25, 3, 3); doc.roundedRect(bx2, y, bw, 25, 3, 3);
+    doc.roundedRect(M, y, bw, 25 - 2 * K, 3, 3); doc.roundedRect(bx2, y, bw, 25 - 2 * K, 3, 3);
     police('helvetica', 'bold', 7.5, BR2); espace('Signature du client', M + 4, y + 7); espace('Signature du prestataire', bx2 + 4, y + 7);
   } else {
     // ---------- facture : paiements ----------
@@ -1484,9 +1486,16 @@ async function fairePDF(genre, o) {
   return doc;
 }
 
+// le devis doit tenir sur 2 pages (la facture aussi) : on resserre la mise en page si besoin
+async function fairePDFAjuste(genre, o) {
+  let doc;
+  for (let K = 0; K <= 3; K++) { doc = await fairePDF(genre, o, K); if (doc.getNumberOfPages() <= 2) break; }
+  return doc;
+}
+
 // lignes du tableau des prestations (pack + éléments inclus + options)
 const INCLUS_PDF = ['Photos numériques', 'Impression photos illimitées', 'GIF animés', 'Galerie en ligne', 'Accessoires', 'Cadre personnalisé'];
-function lignesPDF(o) {
+function lignesPDF(o, regrouper) {
   const F = FORMULES[o.formule];
   if (!F) return (o.lignes || []).map(l => ({ t: l.designation + (l.detail && !/^Inclus|^Option/.test(l.detail) ? ' (' + l.detail + ')' : ''), v: euro(l.montant) }));
   const P = prix(), op = o.options || {}, L = [];
@@ -1495,7 +1504,7 @@ function lignesPDF(o) {
   const inclus = [...INCLUS_PDF, ...F.plus.map(k => OPTIONS[k])];
   const nbOptions = (+op.animateur ? 1 : 0) + Object.keys(OPTIONS).filter(k => op[k] && !F.plus.includes(k)).length + (+op.heuresSup > 0 ? 1 : 0) + ((+o.km || +o.supplementDeplacement) ? 1 : 0) + (+o.remise > 0 ? 1 : 0);
   // beaucoup de lignes : les éléments inclus tiennent sur une seule ligne pour garder le devis sur 2 pages
-  if (inclus.length + nbOptions > 10) L.push({ t: inclus.join(', '), v: 'Inclus', sous: true });
+  if (regrouper || inclus.length + nbOptions > 10) L.push({ t: inclus.join(', '), v: 'Inclus', sous: true });
   else inclus.forEach(t => L.push({ t, v: 'Inclus', sous: true }));
   if (+op.animateur) L.push({ t: `Animateur (${op.animateur}h)`, v: euro(P['anim' + op.animateur]) });
   for (const k in OPTIONS) if (op[k] && !F.plus.includes(k)) L.push({ t: OPTIONS[k], v: euro(P[k]) });
@@ -1548,7 +1557,7 @@ async function actionPDF(mode) {
   if (devis && !validerDevis()) return;
   if (!devis) sauverFactureBrouillon(true);
   const o = devis ? S.devis.find(x => x.id === brouillon.id) : S.factures.find(x => x.id === brouillon.id);
-  const doc0 = await fairePDF(devis ? 'DEVIS' : 'FACTURE', o);
+  const doc0 = await fairePDFAjuste(devis ? 'DEVIS' : 'FACTURE', o);
   // devis : les conditions générales (cgp.pdf) sont ajoutées à la fin du PDF
   const octets = devis && params().joindreCGP !== false ? await avecCGP(doc0) : new Uint8Array(doc0.output('arraybuffer'));
   const doc = { output: t => t === 'blob' ? new Blob([octets], { type: 'application/pdf' }) : 'data:application/pdf;base64,' + enBase64(octets) };
