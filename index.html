@@ -150,6 +150,8 @@ textarea{min-height:80px;resize:vertical}
 .bs{background:var(--caramel)} .be{background:var(--brun)} .bd{background:#D4A28C}
 .mois-b i{width:30%!important}
 .benef{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15)}
+.benef .net{background:rgba(255,255,255,.1);border-radius:10px;padding:6px 8px;margin:-6px -8px}
+.net-l{font-size:13.5px;opacity:.9;margin-top:4px}.net-l b{color:#fff}
 .benef span{display:block;font-size:12px;opacity:.75}
 .benef b{font-family:"Cormorant Garamond",serif;font-size:24px;color:#fff;display:block;margin:0}
 .mois-g{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end}
@@ -242,6 +244,7 @@ const DEFAUT_PARAMS = {
   entreprise: { nom: 'Memoria Events', adresse: '', telephone: '', email: '', site: '', siret: '' },
   prix: { ESSENTIEL: 350, PREMIUM: 520, LUXE: 690, anim4: 80, anim6: 120, anim8: 160, livreOr: 70, cle: 30, fond: 60, heureSup: 50 },
   acompte: 30, validite: 30,
+  fiscal: { charges: 21.2, abattement: 50, parts: 2.5, autresRevenus: 0, carburant: 2, conso: 7, allersRetours: 1 },
   mentionTVA: '', iban: '', mentionsFacture: '',
   msgDevis: 'Bonjour {prenom},\n\nVeuillez trouver ci-joint votre devis {numero} pour votre événement du {date}, d’un montant de {total} TTC.\n\nPour confirmer votre réservation, il vous suffit de me renvoyer le devis signé accompagné de l’acompte.\n\nJe reste à votre disposition pour toute question.\n\nBelle journée,\nMemoria Events',
   msgFacture: 'Bonjour {prenom},\n\nVeuillez trouver ci-joint la facture {numero} d’un montant de {total} TTC.\n\nMerci encore pour votre confiance !\n\nMemoria Events'
@@ -372,6 +375,42 @@ function calcul(d) {
   const acompte = Math.round(total * (+params().acompte || 0)) / 100;
   return { lignes: L, total, acompte, solde: arrondi(total - acompte) };
 }
+// ---------- bénéfice net : charges sociales, impôt, carburant ----------
+// Barème de l'impôt sur le revenu 2026 (revenus 2025) — à mettre à jour chaque année
+const BAREME_IR = [[11600, 0], [29579, 0.11], [84577, 0.30], [181917, 0.41], [Infinity, 0.45]];
+const PLAFOND_DEMI_PART = 1807;
+function impotBrut(revenu, parts) {
+  const q = Math.max(0, revenu) / parts; let t = 0, bas = 0;
+  for (const [haut, taux] of BAREME_IR) { if (q > bas) t += (Math.min(q, haut) - bas) * taux; bas = haut; }
+  return t * parts;
+}
+function impot(revenu, parts) {
+  parts = +parts || 1;
+  const base = parts >= 2 ? 2 : 1, avec = impotBrut(revenu, parts);
+  if (parts <= base) return avec;
+  return Math.max(avec, impotBrut(revenu, base) - (parts - base) * 2 * PLAFOND_DEMI_PART);
+}
+// impôt dû à cause de l'activité pour un chiffre d'affaires annuel donné
+function impotActivite(caAnnuel) {
+  const f = params().fiscal, autres = +f.autresRevenus || 0;
+  const imposable = caAnnuel * (1 - (+f.abattement || 0) / 100);
+  return Math.max(0, impot(autres + imposable, f.parts) - impot(autres, f.parts));
+}
+function carburant(d) {
+  const f = params().fiscal, km = (+d.km || 0) * 2 * (+f.allersRetours || 1);
+  return arrondi(km * (+f.conso || 0) / 100 * (+f.carburant || 0));
+}
+// estimation du net pour une prestation
+function netPrestation(d) {
+  const f = params().fiscal, total = calcul(d).total;
+  const an = (d.evenement?.date || d.date || aujourdhui()).slice(0, 4);
+  const autres = S.devis.filter(x => x.id !== d.id && x.statut === 'Signé' && (x.evenement?.date || x.date || '').startsWith(an)).reduce((s, x) => s + (+x.total || 0), 0);
+  const caAn = autres + total;
+  const imp = caAn ? arrondi(impotActivite(caAn) * total / caAn) : 0;
+  const ch = arrondi(total * (+f.charges || 0) / 100), carb = carburant(d);
+  return { total, carb, charges: ch, impot: imp, net: arrondi(total - carb - ch - imp), caAn };
+}
+
 function prochainNumero(prefixe, liste) {
   const an = new Date().getFullYear(), re = new RegExp('^' + prefixe + '-' + an + '-(\\d+)$');
   let max = 0; liste.forEach(x => { const m = re.exec(x.numero || ''); if (m) max = Math.max(max, +m[1]); });
@@ -627,7 +666,13 @@ function majRecap() {
   $('#recap').innerHTML = `
     <div class="tot"><span>Total TTC</span><b>${euro(c.total)}</b></div>
     <details><summary>Acompte ${params().acompte} % : ${euro(c.acompte)} · Solde : ${euro(c.solde)} ▾</summary>
-    ${c.lignes.map(l => `<div class="lg"><span>${esc(l.designation)}</span><span>${euro(l.montant)}</span></div>`).join('')}</details>`;
+    ${c.lignes.map(l => `<div class="lg"><span>${esc(l.designation)}</span><span>${euro(l.montant)}</span></div>`).join('')}
+    ${(() => { const n = netPrestation(brouillon), f = params().fiscal; return `
+    <div class="lg" style="margin-top:6px"><span>Carburant estimé (${String((+brouillon.km || 0) * 2 * (+f.allersRetours || 1)).replace('.', ',')} km)</span><span>- ${euro(n.carb)}</span></div>
+    <div class="lg"><span>Charges sociales (${String(f.charges).replace('.', ',')} %)</span><span>- ${euro(n.charges)}</span></div>
+    <div class="lg"><span>Impôt estimé</span><span>- ${euro(n.impot)}</span></div>
+    <div class="lg" style="font-weight:600;color:#fff"><span>Net estimé pour toi</span><span>${euro(n.net)}</span></div>`; })()}</details>
+    <div class="net-l">Net estimé : <b>${euro(netPrestation(brouillon).net)}</b></div>`;
 }
 
 function validerDevis() {
@@ -760,6 +805,8 @@ function vueStats() {
   const paiements = S.factures.flatMap(paiementsFacture).filter(p => (p.date || '').startsWith(A));
   const caEncaisse = arrondi(paiements.reduce((s, p) => s + p.montant, 0));
   const deps = depensesAnnee(an), totalDep = arrondi(deps.reduce((s, x) => s + (+x.montant || 0), 0)), benef = arrondi(caEncaisse - totalDep);
+  const chargesAn = arrondi(caEncaisse * (+params().fiscal.charges || 0) / 100), impotAn = arrondi(impotActivite(caEncaisse));
+  const benefNet = arrondi(caEncaisse - totalDep - chargesAn - impotAn);
   const parCat = {}; deps.forEach(x => { const k = (x.categorie || 'Autre').split(' (')[0]; parCat[k] = (parCat[k] || 0) + (+x.montant || 0); });
   const mD = Array(12).fill(0); deps.forEach(x => { mD[+x.date.slice(5, 7) - 1] += +x.montant || 0; });
   const reste = arrondi(signes.reduce((s, d) => {
@@ -806,7 +853,12 @@ function vueStats() {
     <span>Chiffre d’affaires encaissé en ${an}</span>
     <b>${euro(caEncaisse)}</b>
     <small>Sommes réellement reçues (acomptes et soldes cochés dans les factures)</small>
-    <div class="benef"><div><span>Dépenses</span><b>- ${euro(totalDep)}</b></div><div><span>Bénéfice</span><b>${euro(benef)}</b></div></div>
+    <div class="benef">
+      <div><span>Dépenses</span><b>- ${euro(totalDep)}</b></div>
+      <div><span>Charges sociales (${String(params().fiscal.charges).replace('.', ',')} %)</span><b>- ${euro(chargesAn)}</b></div>
+      <div><span>Impôt estimé</span><b>- ${euro(impotAn)}</b></div>
+      <div class="net"><span>Bénéfice net</span><b>${euro(benefNet)}</b></div>
+    </div>
   </div>
   <div class="actions" style="margin-bottom:12px"><a class="btn sec" href="#depenses">Voir les dépenses</a><button class="btn" data-act="nouvelleDepense">＋ Dépense</button></div>
   <div class="stats" style="grid-template-columns:repeat(2,1fr)">
@@ -925,6 +977,15 @@ function vueReglages() {
     ${champ('mentionTVA', 'Mention TVA (ex. : TVA non applicable, art. 293 B du CGI)')}
     ${champ('iban', 'IBAN (affiché sur les factures)')}
     ${champ('mentionsFacture', 'Autres mentions sur les factures', 'textarea')}</div>
+  <div class="carte"><h2 style="margin-top:0">Calcul du bénéfice net</h2>
+    <p class="aide" style="margin:-4px 0 12px">Sert à estimer ce qui te reste sur chaque devis et dans Stats. Ce sont des estimations, pas un calcul officiel.</p>
+    <div class="grille">
+      ${champ('fiscal.charges', 'Charges sociales (% du CA)', 'number')}${champ('fiscal.abattement', 'Abattement fiscal (%)', 'number')}
+      ${champ('fiscal.parts', 'Nombre de parts', 'number')}${champ('fiscal.autresRevenus', 'Autres revenus imposables du foyer (€/an)', 'number')}
+      ${champ('fiscal.carburant', 'Prix du carburant (€/L)', 'number')}${champ('fiscal.conso', 'Consommation (L/100 km)', 'number')}
+      ${champ('fiscal.allersRetours', 'Allers-retours par prestation', 'number', 'large')}
+    </div>
+    <p class="aide">Autres revenus : salaires et autres revenus nets imposables du foyer (hors photobooth), comme sur ta déclaration. Ils déterminent ta tranche d’impôt ; à 0, l’impôt est calculé comme si le photobooth était le seul revenu du foyer. Barème de l’impôt 2026.</p></div>
   <div class="carte"><h2 style="margin-top:0">Messages d’envoi</h2>
     <p class="aide" style="margin:-4px 0 12px">Mots remplacés automatiquement : {prenom} {nom} {numero} {total} {date}</p>
     ${champ('msgDevis', 'Message avec un devis', 'textarea')}${champ('msgFacture', 'Message avec une facture', 'textarea')}</div>
@@ -1349,6 +1410,9 @@ const ACT = {
   sauverParams: () => {
     ['acompte', 'validite'].forEach(k => brouillon[k] = +brouillon[k] || DEFAUT_PARAMS[k]);
     Object.keys(brouillon.prix).forEach(k => brouillon.prix[k] = +brouillon.prix[k] || 0);
+    Object.keys(brouillon.fiscal).forEach(k => brouillon.fiscal[k] = +brouillon.fiscal[k] || 0);
+    if (!brouillon.fiscal.parts) brouillon.fiscal.parts = 1;
+    if (!brouillon.fiscal.allersRetours) brouillon.fiscal.allersRetours = 1;
     enregistrerParams(clone(brouillon)); toast('Réglages enregistrés');
   },
   changerConnexion: () => { CFG = null; ecrire('memoria_cfg', null); rendre(); },
