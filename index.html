@@ -163,6 +163,23 @@ textarea{min-height:80px;resize:vertical}
 .hb-f i{display:block;height:100%;background:var(--brun);border-radius:4px}
 .hb small{font-size:12px;color:var(--doux)}
 @media(max-width:899px){#nav a{font-size:10px;letter-spacing:-.1px}#nav a svg{width:22px;height:22px}}
+/* agenda quadrillé */
+.cal-g{gap:0}
+.cal-g>div:not(.js),.cal-g>button{border-right:1px solid var(--ligne);border-bottom:1px solid var(--ligne);border-radius:0;aspect-ratio:auto;min-height:52px}
+.cal-g>:nth-child(7n+8){border-left:1px solid var(--ligne)}
+.cal-g>:nth-child(n+8):nth-child(-n+14){border-top:1px solid var(--ligne)}
+.cal-g>:nth-child(8){border-top-left-radius:10px!important}
+.cal-g>:nth-child(14){border-top-right-radius:10px!important}
+.cal-g>:nth-last-child(7){border-bottom-left-radius:10px!important}
+.cal-g>:last-child{border-bottom-right-radius:10px!important}
+.cal-g>button{justify-content:flex-start;align-items:flex-start;padding:5px 6px;font-size:14px}
+.cal-g>button b{font-weight:500;width:24px;height:24px;line-height:24px;border-radius:50%;text-align:center;margin:-2px 0 0 -3px}
+.cal-g>button.auj{box-shadow:none}
+.cal-g>button.auj b{background:var(--caramel);color:#fff}
+.cal-g>button.occupe{background:#FBF5EC}
+.cal-g>button.sel{background:var(--brun);color:#fff}
+.cal-g>button .pts{margin-top:auto;padding-left:1px}
+.cal-g>div:not(.js){background:#FAF6F0}
 #toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(var(--nav) + var(--sab) + 20px);z-index:100;background:var(--brun-f);color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
 #toast.vu{opacity:1;transform:translateX(-50%)}
 .connexion{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
@@ -456,8 +473,9 @@ function vueAccueil() {
   for (let i = 0; i < debut; i++) cases += '<div></div>';
   for (let j = 1; j <= nb; j++) {
     const ds = `${mois}-${String(j).padStart(2, '0')}`, l = parJour[ds] || [];
-    cases += `<button data-act="jour" data-v="${ds}" class="${ds === auj ? 'auj' : ''} ${ds === jourSel ? 'sel' : ''}">${j}<span class="pts">${l.slice(0, 3).map(d => `<i class="${esc(d.statut)}"></i>`).join('')}</span></button>`;
+    cases += `<button data-act="jour" data-v="${ds}" class="${ds === auj ? 'auj' : ''} ${ds === jourSel ? 'sel' : ''} ${l.length ? 'occupe' : ''}"><b>${j}</b><span class="pts">${l.slice(0, 3).map(d => `<i class="${esc(d.statut)}"></i>`).join('')}</span></button>`;
   }
+  for (let i = (debut + nb) % 7; i && i < 7; i++) cases += '<div></div>';
   const moisCourant = auj.slice(0, 7);
   const signesMois = S.devis.filter(d => d.statut === 'Signé' && (d.evenement?.date || '').startsWith(moisCourant)).reduce((s, d) => s + (+d.total || 0), 0);
   const attente = S.devis.filter(d => d.statut === 'Envoyé').length;
