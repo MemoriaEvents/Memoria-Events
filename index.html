@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Memoria Events</title>
+<meta name="theme-color" content="#F5EDE0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Memoria">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --fond:#F5EDE0; --carte:#FFFCF7; --brun:#6B4F3A; --brun-f:#3E2C20; --caramel:#B08968;
+  --sable:#E9DCC9; --ligne:#E3D5C1; --texte:#3E2C20; --doux:#7D6A5A; --ok:#5E7D4F; --alerte:#A4513B;
+  --r:16px; --ombre:0 1px 2px rgba(62,44,32,.06),0 4px 14px rgba(62,44,32,.06);
+  --nav:64px; --sab:env(safe-area-inset-bottom,0px); --sat:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.45 Jost,system-ui,-apple-system,sans-serif}
+h1,h2,h3,.marque{font-family:"Cormorant Garamond",Georgia,serif;color:var(--brun-f);margin:0}
+h1{font-size:30px;font-weight:600}
+h2{font-size:22px;font-weight:600;margin:22px 0 10px}
+a{color:var(--brun)}
+button{font:inherit;color:inherit;cursor:pointer}
+#top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
+  padding:calc(10px + var(--sat)) 18px 10px;background:rgba(245,237,224,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--ligne)}
+.marque{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;letter-spacing:.02em}
+.marque img{width:34px;height:34px;border-radius:50%}
+#sync{border:0;background:var(--carte);border-radius:20px;padding:6px 12px;font-size:13px;color:var(--doux);display:flex;align-items:center;gap:6px;box-shadow:var(--ombre)}
+#sync i{width:8px;height:8px;border-radius:50%;background:var(--caramel);display:inline-block}
+#sync.ok i{background:var(--ok)} #sync.err i{background:var(--alerte)} #sync.sync i{animation:clig 1s infinite}
+@keyframes clig{50%{opacity:.2}}
+main{padding:16px 16px calc(var(--nav) + var(--sab) + 90px);max-width:880px;margin:0 auto}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-around;
+  background:var(--carte);border-top:1px solid var(--ligne);padding:6px 4px calc(6px + var(--sab))}
+#nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--doux);font-size:11px;font-weight:500;padding:4px 0;border-radius:12px}
+#nav a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#nav a.actif{color:var(--brun)} #nav a.actif svg{stroke-width:2.2}
+@media(min-width:900px){
+  body{padding-left:230px}
+  #nav{top:0;right:auto;width:230px;flex-direction:column;justify-content:flex-start;gap:4px;padding:90px 14px 14px;border-top:0;border-right:1px solid var(--ligne)}
+  #nav a{flex:none;flex-direction:row;gap:12px;font-size:15px;padding:11px 14px}
+  #nav a.actif{background:var(--sable)}
+  #top{margin-left:-230px;padding-left:24px}
+  main{padding-bottom:60px}
+}
+.carte{background:var(--carte);border-radius:var(--r);box-shadow:var(--ombre);padding:16px;margin-bottom:12px}
+.entete{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 14px}
+.retour{border:0;background:none;color:var(--brun);font-weight:500;padding:6px 0;display:inline-flex;align-items:center;gap:4px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat{background:var(--carte);border-radius:var(--r);box-shadow:var(--ombre);padding:12px}
+.stat b{display:block;font-family:"Cormorant Garamond",serif;font-size:24px;color:var(--brun-f);line-height:1.1}
+.stat span{font-size:12px;color:var(--doux)}
+.liste{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:12px;background:var(--carte);border-radius:14px;box-shadow:var(--ombre);padding:12px 14px;text-decoration:none;color:inherit}
+.item .gauche{flex:1;min-width:0}
+.item .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .s{font-size:13px;color:var(--doux);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .droite{text-align:right;font-weight:600;white-space:nowrap}
+.date-pastille{width:46px;flex:none;text-align:center;background:var(--sable);border-radius:12px;padding:5px 0;line-height:1.1}
+.date-pastille b{display:block;font-size:19px;font-family:"Cormorant Garamond",serif;color:var(--brun-f)}
+.date-pastille small{font-size:11px;text-transform:uppercase;color:var(--doux)}
+.badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px;background:var(--sable);color:var(--brun)}
+.badge.Envoyé,.badge.Acompte{background:#F1E2CC;color:#8A5A2B}
+.badge.Signé,.badge.Payée{background:#E1E9D8;color:var(--ok)}
+.badge.Refusé{background:#F3DDD6;color:var(--alerte)}
+.vide{text-align:center;color:var(--doux);padding:30px 10px}
+.recherche{display:flex;gap:8px;margin-bottom:12px}
+.filtres{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.filtres button{border:1px solid var(--ligne);background:var(--carte);border-radius:20px;padding:6px 14px;font-size:14px;white-space:nowrap}
+.filtres button.on{background:var(--brun);border-color:var(--brun);color:#fff}
+label.champ{display:block;margin-bottom:12px}
+label.champ>span{display:block;font-size:13px;font-weight:500;color:var(--doux);margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--texte);background:#fff;border:1.5px solid var(--ligne);border-radius:12px;padding:11px 12px;outline:none;-webkit-appearance:none;appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--caramel)}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--doux) 50%),linear-gradient(135deg,var(--doux) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+textarea{min-height:80px;resize:vertical}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.grille .large{grid-column:1/-1}
+@media(max-width:420px){.grille.adapt{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:24px;padding:12px 18px;font-weight:600;background:var(--brun);color:#fff;min-height:46px;text-decoration:none}
+.btn.sec{background:var(--sable);color:var(--brun-f)}
+.btn.contour{background:transparent;border:1.5px solid var(--brun);color:var(--brun)}
+.btn.danger{background:transparent;color:var(--alerte);border:1.5px solid #E3BFB4}
+.btn.petit{min-height:36px;padding:7px 14px;font-size:14px}
+.btn:disabled{opacity:.55}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions .large{grid-column:1/-1}
+.fab{position:fixed;right:18px;bottom:calc(var(--nav) + var(--sab) + 16px);z-index:25;border:0;border-radius:30px;background:var(--brun);color:#fff;font-weight:600;padding:14px 20px;box-shadow:0 6px 20px rgba(62,44,32,.3);display:flex;align-items:center;gap:6px}
+@media(min-width:900px){.fab{bottom:24px;right:28px}}
+.formules{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:560px){.formules{grid-template-columns:1fr}}
+.formule{text-align:left;border:1.5px solid var(--ligne);background:#fff;border-radius:14px;padding:12px}
+.formule.on{border-color:var(--brun);background:#FBF5EC;box-shadow:0 0 0 2px rgba(107,79,58,.15)}
+.formule .n{font-family:"Cormorant Garamond",serif;font-size:20px;font-weight:700;color:var(--brun-f);letter-spacing:.04em}
+.formule .p{font-weight:600;color:var(--brun)}
+.formule .d{font-size:12.5px;color:var(--doux);margin-top:4px}
+.seg{display:flex;background:var(--sable);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 4px;font-size:14px;font-weight:500}
+.seg button.on{background:#fff;box-shadow:var(--ombre);color:var(--brun-f)}
+.opt{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--ligne)}
+.opt:last-child{border-bottom:0}
+.opt .l{flex:1} .opt .l small{display:block;color:var(--doux);font-size:12.5px}
+.opt input[type=checkbox]{width:24px;height:24px;flex:none;border-radius:7px;padding:0;position:relative;cursor:pointer}
+.opt input[type=checkbox]:checked{background:var(--brun);border-color:var(--brun)}
+.opt input[type=checkbox]:checked::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.opt input[type=checkbox]:disabled{opacity:.5}
+.pas{display:flex;align-items:center;gap:6px}
+.pas button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--ligne);background:#fff;font-size:18px;line-height:1}
+.pas b{min-width:22px;text-align:center}
+.recap{position:sticky;bottom:calc(var(--nav) + var(--sab) + 8px);z-index:10;background:var(--brun-f);color:#F5EDE0;border-radius:var(--r);padding:12px 16px;box-shadow:0 6px 20px rgba(62,44,32,.25);margin-top:14px}
+@media(min-width:900px){.recap{bottom:12px}}
+.recap .tot{display:flex;justify-content:space-between;align-items:baseline}
+.recap .tot b{font-family:"Cormorant Garamond",serif;font-size:28px;color:#fff}
+.recap details summary{cursor:pointer;font-size:13px;opacity:.8;margin-top:2px;list-style:none}
+.recap .lg{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:3px 0;border-top:1px solid rgba(255,255,255,.08)}
+.ligne-km{display:flex;gap:8px;align-items:flex-end}
+.ligne-km label{flex:1;margin-bottom:0}
+.aide{font-size:12.5px;color:var(--doux);margin:6px 0 0}
+.cal{background:var(--carte);border-radius:var(--r);box-shadow:var(--ombre);padding:12px}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-h h3{font-size:21px;text-transform:capitalize}
+.cal-h button{border:0;background:var(--sable);width:36px;height:36px;border-radius:50%;font-size:18px}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal-g .js{font-size:11px;color:var(--doux);font-weight:600;padding:4px 0}
+.cal-g button{border:0;background:transparent;aspect-ratio:1/1;border-radius:12px;font-size:15px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cal-g button.auj{box-shadow:inset 0 0 0 1.5px var(--caramel)}
+.cal-g button.sel{background:var(--brun);color:#fff}
+.cal-g button .pts{display:flex;gap:2px;height:6px;margin-top:2px}
+.cal-g button .pts i{width:6px;height:6px;border-radius:50%;background:var(--caramel)}
+.cal-g button .pts i.Signé{background:var(--ok)}
+.cal-g button .pts i.Brouillon{background:#CDBBA5}
+.cal-g button.sel .pts i{background:#fff}
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(var(--nav) + var(--sab) + 20px);z-index:100;background:var(--brun-f);color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
+#toast.vu{opacity:1;transform:translateX(-50%)}
+.connexion{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.connexion .carte{max-width:420px;width:100%;padding:28px 24px;text-align:center}
+.connexion img{width:96px;height:96px;border-radius:50%}
+.connexion h1{margin:6px 0 4px}
+.connexion p{color:var(--doux);font-size:14.5px}
+.connexion form{text-align:left;margin-top:16px}
+body.sans-nav #nav,body.sans-nav #top{display:none}
+body.sans-nav{padding-left:0}
+.sep{height:1px;background:var(--ligne);margin:14px 0}
+.ok-txt{color:var(--ok);font-weight:600}
+.signe{display:flex;align-items:center;gap:10px;background:#E1E9D8;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.signe a{font-weight:600}
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="marque"><img src="icons/logo.png" alt="">Memoria Events</div>
+  <button id="sync" type="button" data-act="synchro"><i></i><span>…</span></button>
+</header>
+<main id="app"></main>
+<nav id="nav">
+  <a href="#accueil" data-v="accueil"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Agenda</a>
+  <a href="#devis" data-v="devis"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Devis</a>
+  <a href="#factures" data-v="factures"><svg viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Factures</a>
+  <a href="#clients" data-v="clients"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.7 2.5 3 5.2"/></svg>Clients</a>
+  <a href="#reglages" data-v="reglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</a>
+</nav>
+<div id="toast"></div>
+<input type="file" id="fichier" accept="application/pdf,image/*" hidden>
+
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/jspdf.plugin.autotable.min.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   MEMORIA EVENTS · application de gestion
+   Données : Google Sheets (via Apps Script), copie gardée sur l'appareil.
+   ===================================================================== */
+
+// ---------- réglages de base (modifiables dans l'onglet Réglages) ----------
+const BASE_INCLUS = ['Photos numériques illimitées', 'Impressions illimitées', 'GIF animés', 'Galerie photo en ligne', 'Cadre photo personnalisé', 'Accessoires'];
+const FORMULES = {
+  ESSENTIEL: { heures: 4, plus: [] },
+  PREMIUM:   { heures: 6, plus: ['livreOr'] },
+  LUXE:      { heures: 8, plus: ['livreOr', 'cle', 'fond'] }
+};
+const OPTIONS = { livreOr: 'Livre d’or', cle: 'Clé USB', fond: 'Fond décoratif' };
+// Frais de déplacement selon la distance ALLER (km max → prix)
+const PALIERS_KM = [[30, 0], [50, 30], [70, 55], [90, 80], [110, 100], [130, 120], [150, 140], [175, 165]];
+const AU_DELA_KM = 190;
+const STATUTS_DEVIS = ['Brouillon', 'Envoyé', 'Signé', 'Refusé'];
+const TYPES_EVT = ['Mariage', 'Anniversaire', 'Baptême', 'Soirée d’entreprise', 'Gala', 'Bar/Bat Mitzvah', 'Fête privée', 'Autre'];
+const DEFAUT_PARAMS = {
+  entreprise: { nom: 'Memoria Events', adresse: '', telephone: '', email: '', site: '', siret: '' },
+  prix: { ESSENTIEL: 350, PREMIUM: 520, LUXE: 690, anim4: 80, anim6: 120, anim8: 160, livreOr: 70, cle: 30, fond: 60, heureSup: 50 },
+  acompte: 30, validite: 30,
+  mentionTVA: '', iban: '', mentionsFacture: '',
+  msgDevis: 'Bonjour {prenom},\n\nVeuillez trouver ci-joint votre devis {numero} pour votre événement du {date}, d’un montant de {total} TTC.\n\nPour confirmer votre réservation, il vous suffit de me renvoyer le devis signé accompagné de l’acompte.\n\nJe reste à votre disposition pour toute question.\n\nBelle journée,\nMemoria Events',
+  msgFacture: 'Bonjour {prenom},\n\nVeuillez trouver ci-joint la facture {numero} d’un montant de {total} TTC.\n\nMerci encore pour votre confiance !\n\nMemoria Events'
+};
+
+// ---------- outils ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clone = o => JSON.parse(JSON.stringify(o));
+const arrondi = n => Math.round((+n || 0) * 100) / 100;
+function euro(n) {
+  n = arrondi(n);
+  const [e, c] = Math.abs(n).toFixed(2).split('.');
+  return (n < 0 ? '-' : '') + e.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + c + ' €';
+}
+function aujourdhui() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+function plusJours(s, n) { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+const frDate = s => s ? String(s).slice(0, 10).split('-').reverse().join('/') : '';
+const frDT = s => s ? frDate(s) + (String(s).length > 10 ? ' à ' + String(s).slice(11, 16).replace(':', 'h') : '') : '';
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const MOIS_C = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
+const nomClient = c => c ? [c.prenom, c.nom].filter(Boolean).join(' ') : '';
+const lignesTexte = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
+function lireChemin(o, k) { return k.split('.').reduce((a, p) => a == null ? a : a[p], o); }
+function ecrireChemin(o, k, v) { const p = k.split('.'); let a = o; p.slice(0, -1).forEach(x => { if (a[x] == null || typeof a[x] !== 'object') a[x] = {}; a = a[x]; }); a[p[p.length - 1]] = v; }
+function fusion(base, sur) {
+  const r = clone(base);
+  for (const k in (sur || {})) {
+    if (sur[k] && typeof sur[k] === 'object' && !Array.isArray(sur[k]) && r[k] && typeof r[k] === 'object') r[k] = Object.assign(r[k], sur[k]);
+    else if (sur[k] !== undefined && sur[k] !== null) r[k] = sur[k];
+  }
+  return r;
+}
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('vu'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('vu'), 2800); }
+function lire(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }
+function ecrire(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+
+// ---------- données ----------
+let CFG = lire('memoria_cfg', null);
+let S = lire('memoria_data', { clients: [], devis: [], factures: [], params: {} });
+let FILE = lire('memoria_file', []);
+function garder() { ecrire('memoria_data', S); ecrire('memoria_file', FILE); }
+const params = () => fusion(DEFAUT_PARAMS, S.params);
+const prix = () => params().prix;
+
+async function api(action, d) {
+  if (!CFG || CFG.local) throw new Error('LOCAL');
+  const r = await fetch(CFG.url, {
+    method: 'POST', redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ cle: CFG.cle, action, d: d || {} })
+  });
+  let x;
+  try { x = await r.json(); } catch (e) { throw new Error('Réponse illisible du classeur : vérifie l’URL et le déploiement.'); }
+  if (!x.ok) throw new Error(x.e || 'Erreur');
+  return x.r;
+}
+
+let syncEnCours = false;
+function etatSync(e) {
+  const b = $('#sync'); if (!b) return;
+  const t = { ok: 'Synchronisé', sync: 'Synchro…', horsligne: 'Hors ligne', cle: 'Code refusé', local: 'Sur cet appareil' }[e] || e;
+  b.className = e === 'ok' ? 'ok' : (e === 'horsligne' || e === 'cle') ? 'err' : e === 'sync' ? 'sync' : '';
+  b.querySelector('span').textContent = t + (FILE.length && e !== 'local' ? ' (' + FILE.length + ')' : '');
+}
+async function synchroniser(complet) {
+  if (!CFG || CFG.local) { etatSync('local'); return; }
+  if (syncEnCours) return;
+  syncEnCours = true; etatSync('sync');
+  try {
+    while (FILE.length) { await api(FILE[0].action, FILE[0].d); FILE.shift(); garder(); }
+    if (complet) {
+      const t = await api('tout');
+      S = { clients: t.clients || [], devis: t.devis || [], factures: t.factures || [], params: t.params || {} };
+      garder();
+      if (!brouillon) rendre();
+    }
+    etatSync('ok');
+  } catch (e) {
+    etatSync(e.message === 'CLE' ? 'cle' : 'horsligne');
+    if (e.message === 'CLE') toast('Code secret refusé : vérifie-le dans Réglages.');
+  } finally { syncEnCours = false; }
+}
+function envoyerOp(action, d) { FILE.push({ action, d }); garder(); synchroniser(false); }
+function enregistrer(type, obj) {
+  obj.maj = new Date().toISOString();
+  const L = S[type], i = L.findIndex(x => x.id === obj.id);
+  if (i >= 0) L[i] = obj; else L.push(obj);
+  garder(); envoyerOp('enregistrer', { type, obj });
+}
+function effacer(type, id) { S[type] = S[type].filter(x => x.id !== id); garder(); envoyerOp('supprimer', { type, id }); }
+function enregistrerParams(p) { S.params = p; garder(); envoyerOp('params', { params: p }); }
+window.addEventListener('online', () => synchroniser(true));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !brouillon) synchroniser(true); });
+
+// ---------- calculs ----------
+function fraisKm(km) {
+  km = +km || 0; if (km <= 0) return 0;
+  for (const [max, p] of PALIERS_KM) if (km <= max) return p;
+  return AU_DELA_KM;
+}
+function calcul(d) {
+  const P = prix(), F = FORMULES[d.formule], o = d.options || {}, L = [];
+  if (F) L.push({ designation: `Formule ${d.formule} (${F.heures} h)`, detail: 'Inclus : ' + [...BASE_INCLUS, ...F.plus.map(k => OPTIONS[k])].join(', '), montant: +P[d.formule] || 0 });
+  if (+o.animateur) L.push({ designation: `Animateur (${o.animateur} h)`, detail: 'Présence d’un animateur pendant la prestation', montant: +P['anim' + o.animateur] || 0 });
+  for (const k in OPTIONS) if (o[k] && !(F && F.plus.includes(k))) L.push({ designation: OPTIONS[k], detail: 'Option', montant: +P[k] || 0 });
+  if (+o.heuresSup > 0) L.push({ designation: 'Heures supplémentaires', detail: `${o.heuresSup} × ${euro(P.heureSup)}`, montant: o.heuresSup * (+P.heureSup || 0) });
+  const km = +d.km || 0, sup = +d.supplementDeplacement || 0;
+  if (km > 0 || sup > 0) {
+    const f = fraisKm(km), det = [];
+    if (km) det.push(`${String(km).replace('.', ',')} km aller (30 premiers km offerts)`);
+    if (sup) det.push(`dont supplément ${euro(sup)}`);
+    L.push({ designation: 'Frais de déplacement', detail: det.join(' · '), montant: f + sup });
+  }
+  if (+d.remise > 0) L.push({ designation: 'Remise', detail: d.remiseMotif || '', montant: -(+d.remise) });
+  const total = arrondi(L.reduce((s, l) => s + (+l.montant || 0), 0));
+  const acompte = Math.round(total * (+params().acompte || 0)) / 100;
+  return { lignes: L, total, acompte, solde: arrondi(total - acompte) };
+}
+function prochainNumero(prefixe, liste) {
+  const an = new Date().getFullYear(), re = new RegExp('^' + prefixe + '-' + an + '-(\\d+)$');
+  let max = 0; liste.forEach(x => { const m = re.exec(x.numero || ''); if (m) max = Math.max(max, +m[1]); });
+  return `${prefixe}-${an}-${String(max + 1).padStart(3, '0')}`;
+}
+function statutFacture(f) { return f.soldePaye ? 'Payée' : f.acomptePaye ? 'Acompte reçu' : 'À payer'; }
+function resteFacture(f) { return f.soldePaye ? 0 : arrondi(f.total - (f.acomptePaye ? f.acompte : 0)); }
+
+// ---------- navigation ----------
+let brouillon = null, typeBrouillon = null, moisCal = null, jourSel = null, filtreDevis = 'Tous', rechDevis = '', rechClients = '';
+window.addEventListener('hashchange', rendre);
+function aller(h) { if (location.hash === h) rendre(); else location.hash = h; }
+
+function rendre() {
+  if (!CFG) return vueConnexion();
+  document.body.classList.remove('sans-nav');
+  const [v, id] = (location.hash.slice(1) || 'accueil').split('/');
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('actif', a.dataset.v === v || (a.dataset.v === 'devis' && v === 'devis') || (a.dataset.v === 'factures' && v === 'facture') || (a.dataset.v === 'clients' && v === 'client')));
+  brouillon = null; typeBrouillon = null;
+  const app = $('#app');
+  if (v === 'devis' && id) app.innerHTML = vueDevis(id);
+  else if (v === 'devis') app.innerHTML = vueListeDevis();
+  else if (v === 'facture' && id) app.innerHTML = vueFacture(id);
+  else if (v === 'factures') app.innerHTML = vueListeFactures();
+  else if (v === 'client' && id) app.innerHTML = vueClient(id);
+  else if (v === 'clients') app.innerHTML = vueListeClients();
+  else if (v === 'reglages') app.innerHTML = vueReglages();
+  else app.innerHTML = vueAccueil();
+  if (typeBrouillon === 'devis') majDevis();
+  window.scrollTo(0, 0);
+  etatSync(CFG.local ? 'local' : (syncEnCours ? 'sync' : 'ok'));
+}
+
+// ---------- écran de connexion ----------
+function vueConnexion() {
+  document.body.classList.add('sans-nav');
+  $('#app').innerHTML = `
+  <div class="connexion"><div class="carte">
+    <img src="icons/logo.png" alt="">
+    <h1>Memoria Events</h1>
+    <p>Relie l’application à ton classeur Google Sheets pour retrouver tes données sur ton téléphone et ton ordinateur.</p>
+    <form id="fConnexion">
+      <label class="champ"><span>URL du script (finit par /exec)</span><input id="cUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" required></label>
+      <label class="champ"><span>Code secret</span><input id="cCle" type="password" autocomplete="current-password" required></label>
+      <button class="btn" style="width:100%" type="submit">Se connecter</button>
+      <p id="cMsg" class="aide" style="text-align:center"></p>
+    </form>
+    <div class="sep"></div>
+    <button class="btn sec" style="width:100%" data-act="modeLocal">Essayer sans Google Sheets</button>
+    <p class="aide">En mode essai, les données restent sur cet appareil seulement. Tu pourras relier le classeur plus tard dans Réglages : tes données y seront envoyées.</p>
+  </div></div>`;
+  $('#fConnexion').onsubmit = async ev => {
+    ev.preventDefault();
+    const msg = $('#cMsg'), b = ev.target.querySelector('button');
+    const nouveau = { url: $('#cUrl').value.trim(), cle: $('#cCle').value.trim() };
+    b.disabled = true; msg.textContent = 'Connexion au classeur…';
+    const ancien = CFG; CFG = nouveau;
+    try {
+      const t = await api('tout');
+      const vide = !(t.clients || []).length && !(t.devis || []).length && !(t.factures || []).length;
+      const localPlein = S.clients.length || S.devis.length || S.factures.length;
+      if (vide && localPlein) {
+        // première connexion après le mode essai : on envoie les données de l'appareil vers le classeur
+        ['clients', 'devis', 'factures'].forEach(type => S[type].forEach(obj => FILE.push({ action: 'enregistrer', d: { type, obj } })));
+        if (S.params && Object.keys(S.params).length) FILE.push({ action: 'params', d: { params: S.params } });
+      } else {
+        S = { clients: t.clients || [], devis: t.devis || [], factures: t.factures || [], params: t.params || {} };
+        FILE = [];
+      }
+      ecrire('memoria_cfg', CFG); garder();
+      aller('#accueil'); synchroniser(false);
+    } catch (e) {
+      CFG = ancien; b.disabled = false;
+      msg.textContent = e.message === 'CLE' ? 'Code secret refusé.' : (e.message.startsWith('Réponse') ? e.message : 'Impossible de joindre le classeur : vérifie l’URL et ta connexion.');
+    }
+  };
+}
+
+// ---------- accueil / agenda ----------
+function evenements() { return S.devis.filter(d => d.evenement && d.evenement.date && d.statut !== 'Refusé'); }
+function ligneEvt(d) {
+  const [a, m, j] = d.evenement.date.split('-');
+  return `<a class="item" href="#devis/${d.id}">
+    <div class="date-pastille"><b>${+j}</b><small>${MOIS_C[+m - 1]}</small></div>
+    <div class="gauche"><div class="t">${esc(nomClient(d.client) || 'Sans nom')}</div>
+    <div class="s">${esc([d.evenement.type, d.evenement.lieu].filter(Boolean).join(' · ') || d.numero)}</div></div>
+    <div class="droite"><span class="badge ${esc(d.statut)}">${esc(d.statut)}</span></div></a>`;
+}
+function vueAccueil() {
+  const auj = aujourdhui(), mois = moisCal || auj.slice(0, 7);
+  const [an, mo] = mois.split('-').map(Number);
+  const debut = (new Date(an, mo - 1, 1).getDay() + 6) % 7, nb = new Date(an, mo, 0).getDate();
+  const evs = evenements(), parJour = {};
+  evs.forEach(d => (parJour[d.evenement.date] = parJour[d.evenement.date] || []).push(d));
+  let cases = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(j => `<div class="js">${j}</div>`).join('');
+  for (let i = 0; i < debut; i++) cases += '<div></div>';
+  for (let j = 1; j <= nb; j++) {
+    const ds = `${mois}-${String(j).padStart(2, '0')}`, l = parJour[ds] || [];
+    cases += `<button data-act="jour" data-v="${ds}" class="${ds === auj ? 'auj' : ''} ${ds === jourSel ? 'sel' : ''}">${j}<span class="pts">${l.slice(0, 3).map(d => `<i class="${esc(d.statut)}"></i>`).join('')}</span></button>`;
+  }
+  const moisCourant = auj.slice(0, 7);
+  const signesMois = S.devis.filter(d => d.statut === 'Signé' && (d.evenement?.date || '').startsWith(moisCourant)).reduce((s, d) => s + (+d.total || 0), 0);
+  const attente = S.devis.filter(d => d.statut === 'Envoyé').length;
+  const aEncaisser = S.factures.reduce((s, f) => s + resteFacture(f), 0);
+  let liste, titre;
+  if (jourSel) { titre = 'Le ' + frDate(jourSel); liste = parJour[jourSel] || []; }
+  else { titre = 'Prochains événements'; liste = evs.filter(d => d.evenement.date >= auj).sort((a, b) => a.evenement.date.localeCompare(b.evenement.date)).slice(0, 12); }
+  return `
+  <div class="stats">
+    <div class="stat"><b>${euro(signesMois).replace(',00', '')}</b><span>Signé ce mois</span></div>
+    <div class="stat"><b>${attente}</b><span>Devis en attente</span></div>
+    <div class="stat"><b>${euro(aEncaisser).replace(',00', '')}</b><span>À encaisser</span></div>
+  </div>
+  <div class="cal">
+    <div class="cal-h"><button data-act="mois" data-v="-1" aria-label="Mois précédent">‹</button><h3>${MOIS[mo - 1]} ${an}</h3><button data-act="mois" data-v="1" aria-label="Mois suivant">›</button></div>
+    <div class="cal-g">${cases}</div>
+  </div>
+  <div class="entete" style="margin-top:18px"><h2 style="margin:0">${titre}</h2>${jourSel ? '<button class="btn sec petit" data-act="jour" data-v="">Tout voir</button>' : ''}</div>
+  <div class="liste">${liste.map(ligneEvt).join('') || `<div class="vide">${jourSel ? 'Aucun événement ce jour-là.' : 'Aucun événement à venir.'}</div>`}</div>
+  <button class="fab" data-act="nouveauDevis" data-v="${jourSel || ''}">＋ Nouveau devis</button>`;
+}
+
+// ---------- devis : liste ----------
+function vueListeDevis() {
+  const q = rechDevis.toLowerCase();
+  const l = S.devis.filter(d => (filtreDevis === 'Tous' || d.statut === filtreDevis) &&
+    (!q || [d.numero, nomClient(d.client), d.evenement?.lieu, d.evenement?.type].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => (b.numero || '').localeCompare(a.numero || ''));
+  return `
+  <div class="entete"><h1>Devis</h1></div>
+  <div class="recherche"><input type="search" placeholder="Rechercher (nom, numéro, lieu…)" value="${esc(rechDevis)}" data-filtre="rechDevis"></div>
+  <div class="filtres">${['Tous', ...STATUTS_DEVIS].map(s => `<button class="${s === filtreDevis ? 'on' : ''}" data-act="filtreDevis" data-v="${s}">${s}</button>`).join('')}</div>
+  <div class="liste" id="lst">${l.map(d => `
+    <a class="item" href="#devis/${d.id}">
+      <div class="gauche"><div class="t">${esc(nomClient(d.client) || 'Sans nom')}</div>
+      <div class="s">${esc(d.numero)} · ${d.evenement?.date ? frDate(d.evenement.date) : 'date à définir'}${d.formule ? ' · ' + esc(d.formule) : ''}</div></div>
+      <div class="droite">${euro(d.total)}<br><span class="badge ${esc(d.statut)}">${esc(d.statut)}</span></div>
+    </a>`).join('') || '<div class="vide">Aucun devis pour l’instant.</div>'}</div>
+  <button class="fab" data-act="nouveauDevis">＋ Nouveau devis</button>`;
+}
+
+// ---------- devis : édition ----------
+function nouveauDevis(client, date) {
+  return {
+    id: uid(), numero: prochainNumero('D', S.devis), date: aujourdhui(), statut: 'Brouillon',
+    clientId: client ? client.id : '', client: client ? clientInfos(client) : { prenom: '', nom: '', telephone: '', email: '', adresse: '' },
+    evenement: { type: '', date: date || '', lieu: '', heureDebut: '', heureFin: '', miseDispo: '', recuperation: '' },
+    formule: 'ESSENTIEL', options: { animateur: 0, livreOr: false, cle: false, fond: false, heuresSup: 0 },
+    km: '', supplementDeplacement: '', remise: '', remiseMotif: '', notes: '', total: 0
+  };
+}
+const clientInfos = c => ({ prenom: c.prenom || '', nom: c.nom || '', telephone: c.telephone || '', email: c.email || '', adresse: c.adresse || '' });
+
+function champ(k, label, type = 'text', extra = '') {
+  const v = lireChemin(brouillon, k) ?? '';
+  if (type === 'textarea') return `<label class="champ ${extra}"><span>${label}</span><textarea data-k="${k}">${esc(v)}</textarea></label>`;
+  return `<label class="champ ${extra}"><span>${label}</span><input type="${type}" data-k="${k}" value="${esc(v)}" ${type === 'number' ? 'inputmode="decimal" step="any" min="0"' : ''} ${type === 'tel' ? 'inputmode="tel"' : ''}></label>`;
+}
+
+function vueDevis(id) {
+  let d = id === 'nouveau' ? null : S.devis.find(x => x.id === id);
+  if (!d) {
+    const p = new URLSearchParams(location.hash.split('?')[1] || '');
+    const cl = S.clients.find(c => c.id === p.get('client'));
+    d = nouveauDevis(cl, p.get('date') || '');
+  }
+  brouillon = clone(d); typeBrouillon = 'devis';
+  const existe = S.devis.some(x => x.id === brouillon.id);
+  const fac = S.factures.find(f => f.devisId === brouillon.id);
+  const clientsTries = [...S.clients].sort((a, b) => nomClient(a).localeCompare(nomClient(b)));
+  return `
+  <button class="retour" data-act="retour" data-v="#devis">‹ Devis</button>
+  <div class="entete"><h1>${esc(brouillon.numero)}</h1>
+    <select data-k="statut" style="width:auto">${STATUTS_DEVIS.map(s => `<option ${s === brouillon.statut ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+  ${brouillon.signe ? `<div class="signe">✓ Devis signé importé le ${frDate(brouillon.signe.date)} · <a href="${esc(brouillon.signe.url)}" target="_blank" rel="noopener">Ouvrir</a></div>` : ''}
+
+  <div class="carte">
+    <h2 style="margin-top:0">Client</h2>
+    ${S.clients.length ? `<label class="champ"><span>Client existant</span><select id="choixClient"><option value="">— Nouveau client —</option>${clientsTries.map(c => `<option value="${c.id}" ${c.id === brouillon.clientId ? 'selected' : ''}>${esc(nomClient(c))}</option>`).join('')}</select></label>` : ''}
+    <div class="grille">
+      ${champ('client.prenom', 'Prénom')}${champ('client.nom', 'Nom')}
+      ${champ('client.telephone', 'Téléphone', 'tel')}${champ('client.email', 'E-mail', 'email')}
+      ${champ('client.adresse', 'Adresse', 'textarea', 'large')}
+    </div>
+  </div>
+
+  <div class="carte">
+    <h2 style="margin-top:0">Événement</h2>
+    <div class="grille adapt">
+      <label class="champ"><span>Type d’événement</span><select data-k="evenement.type"><option value=""></option>${TYPES_EVT.map(t => `<option ${t === brouillon.evenement.type ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+      ${champ('evenement.date', 'Date de l’événement', 'date')}
+      ${champ('evenement.lieu', 'Lieu (adresse)', 'text', 'large')}
+      ${champ('evenement.heureDebut', 'Début', 'time')}${champ('evenement.heureFin', 'Fin', 'time')}
+      ${champ('evenement.miseDispo', 'Mise à disposition', 'datetime-local')}${champ('evenement.recuperation', 'Récupération', 'datetime-local')}
+    </div>
+  </div>
+
+  <div class="carte"><h2 style="margin-top:0">Formule</h2><div class="formules" id="zFormules"></div></div>
+  <div class="carte"><h2 style="margin-top:0">Options</h2><div id="zOptions"></div></div>
+
+  <div class="carte">
+    <h2 style="margin-top:0">Déplacement</h2>
+    <div class="ligne-km">
+      ${champ('km', 'Distance aller (km)', 'number')}
+      <button class="btn sec" data-act="distance" style="margin-bottom:0">Calculer</button>
+    </div>
+    <p class="aide" id="aideKm"></p>
+    <div class="grille" style="margin-top:12px">${champ('supplementDeplacement', 'Supplément éventuel (€)', 'number')}</div>
+    <div class="grille">${champ('remise', 'Remise (€)', 'number')}${champ('remiseMotif', 'Motif de la remise')}</div>
+    ${champ('notes', 'Notes (apparaissent sur le devis)', 'textarea')}
+  </div>
+
+  <div class="actions">
+    <button class="btn large" data-act="sauverDevis">Enregistrer</button>
+    <button class="btn sec" data-act="pdf" data-v="voir">Voir le PDF</button>
+    <button class="btn sec" data-act="pdf" data-v="mail">Envoyer par e-mail</button>
+    <button class="btn sec" data-act="pdf" data-v="partager">WhatsApp / Partager</button>
+    <button class="btn sec" data-act="importer">Importer le devis signé</button>
+    ${existe ? `<button class="btn contour large" data-act="facturer">${fac ? 'Voir la facture ' + esc(fac.numero) : 'Créer la facture'}</button>` : ''}
+    ${existe ? '<button class="btn danger large" data-act="supprimerDevis">Supprimer ce devis</button>' : ''}
+  </div>
+  <div class="recap" id="recap"></div>`;
+}
+
+function majDevis() {
+  const d = brouillon, P = prix(), F = FORMULES[d.formule];
+  $('#zFormules').innerHTML = Object.keys(FORMULES).map(k => `
+    <button class="formule ${k === d.formule ? 'on' : ''}" data-act="formule" data-v="${k}">
+      <div class="n">${k}</div><div class="p">${euro(P[k])} · ${FORMULES[k].heures} h</div>
+      <div class="d">${FORMULES[k].plus.length ? '+ ' + FORMULES[k].plus.map(o => OPTIONS[o]).join(', ') : 'L’essentiel du photobooth'}</div>
+    </button>`).join('');
+  const o = d.options;
+  $('#zOptions').innerHTML = `
+    <div class="opt"><div class="l">Animateur<small>4 h ${euro(P.anim4)} · 6 h ${euro(P.anim6)} · 8 h ${euro(P.anim8)}</small></div></div>
+    <div class="seg" style="margin-bottom:6px">${[0, 4, 6, 8].map(h => `<button class="${(+o.animateur || 0) === h ? 'on' : ''}" data-act="anim" data-v="${h}">${h ? h + ' h' : 'Aucun'}</button>`).join('')}</div>
+    ${Object.keys(OPTIONS).map(k => {
+      const inclus = F && F.plus.includes(k);
+      return `<div class="opt"><div class="l">${OPTIONS[k]}<small>${inclus ? 'Inclus dans la formule ' + d.formule : euro(P[k])}</small></div>
+        <input type="checkbox" data-k="options.${k}" ${inclus || o[k] ? 'checked' : ''} ${inclus ? 'disabled' : ''}></div>`;
+    }).join('')}
+    <div class="opt"><div class="l">Heures supplémentaires<small>${euro(P.heureSup)} l’heure</small></div>
+      <div class="pas"><button data-act="hs" data-v="-1">−</button><b>${+o.heuresSup || 0}</b><button data-act="hs" data-v="1">+</button></div></div>`;
+  majRecap();
+}
+function majRecap() {
+  const c = calcul(brouillon), km = +brouillon.km || 0;
+  const a = $('#aideKm');
+  if (a) a.textContent = km ? `Frais de déplacement : ${fraisKm(km) ? euro(fraisKm(km)) : 'offerts'} (barème par paliers, 30 premiers km offerts)` : 'Les 30 premiers kilomètres sont offerts.';
+  $('#recap').innerHTML = `
+    <div class="tot"><span>Total TTC</span><b>${euro(c.total)}</b></div>
+    <details><summary>Acompte ${params().acompte} % : ${euro(c.acompte)} · Solde : ${euro(c.solde)} ▾</summary>
+    ${c.lignes.map(l => `<div class="lg"><span>${esc(l.designation)}</span><span>${euro(l.montant)}</span></div>`).join('')}</details>`;
+}
+
+function validerDevis() {
+  const d = brouillon;
+  if (!d.client.nom && !d.client.prenom) { toast('Indique au moins le nom du client.'); return false; }
+  // nouveau client : on le crée automatiquement
+  if (!d.clientId) {
+    const c = Object.assign({ id: uid(), notes: '', cree: aujourdhui() }, clientInfos(d.client));
+    enregistrer('clients', c); d.clientId = c.id;
+  }
+  d.total = calcul(d).total;
+  if (!S.devis.some(x => x.id === d.id) && S.devis.some(x => x.numero === d.numero)) d.numero = prochainNumero('D', S.devis);
+  enregistrer('devis', clone(d));
+  return true;
+}
+
+// ---------- factures ----------
+function creerFacture(d) {
+  const c = calcul(d);
+  const f = {
+    id: uid(), numero: prochainNumero('F', S.factures), date: aujourdhui(), devisId: d.id, devisNumero: d.numero,
+    clientId: d.clientId, client: clone(d.client), evenement: clone(d.evenement), lignes: c.lignes,
+    total: c.total, acompte: c.acompte, acomptePaye: false, acompteDate: '', soldePaye: false, soldeDate: '',
+    modePaiement: '', notes: '', statut: 'À payer'
+  };
+  enregistrer('factures', f); return f;
+}
+function vueListeFactures() {
+  const l = [...S.factures].sort((a, b) => (b.numero || '').localeCompare(a.numero || ''));
+  return `
+  <div class="entete"><h1>Factures</h1></div>
+  <p class="aide" style="margin:-6px 0 12px">Une facture se crée depuis un devis (bouton « Créer la facture »).</p>
+  <div class="liste">${l.map(f => `
+    <a class="item" href="#facture/${f.id}">
+      <div class="gauche"><div class="t">${esc(nomClient(f.client))}</div>
+      <div class="s">${esc(f.numero)} · ${frDate(f.date)}${f.evenement?.date ? ' · évt ' + frDate(f.evenement.date) : ''}</div></div>
+      <div class="droite">${euro(f.total)}<br><span class="badge ${statutFacture(f).split(' ')[0]}">${statutFacture(f)}</span></div>
+    </a>`).join('') || '<div class="vide">Aucune facture pour l’instant.</div>'}</div>`;
+}
+function vueFacture(id) {
+  const f = S.factures.find(x => x.id === id);
+  if (!f) return '<div class="vide">Facture introuvable.</div>';
+  brouillon = clone(f); typeBrouillon = 'facture';
+  return `
+  <button class="retour" data-act="retour" data-v="#factures">‹ Factures</button>
+  <div class="entete"><h1>${esc(f.numero)}</h1><span class="badge ${statutFacture(f).split(' ')[0]}">${statutFacture(f)}</span></div>
+  <div class="carte">
+    <div class="t" style="font-weight:600">${esc(nomClient(f.client))}</div>
+    <div class="aide">Devis ${esc(f.devisNumero || '')}${f.evenement?.date ? ' · événement du ' + frDate(f.evenement.date) : ''}</div>
+    <div class="sep"></div>
+    ${f.lignes.map(l => `<div class="opt"><div class="l">${esc(l.designation)}</div><b>${euro(l.montant)}</b></div>`).join('')}
+    <div class="opt"><div class="l"><b>Total TTC</b></div><b style="font-size:20px">${euro(f.total)}</b></div>
+  </div>
+  <div class="carte">
+    <h2 style="margin-top:0">Paiements</h2>
+    <div class="grille">${champ('date', 'Date de la facture', 'date', 'large')}</div>
+    <div class="opt"><div class="l">Acompte reçu<small>${euro(f.acompte)}</small></div><input type="checkbox" data-k="acomptePaye" ${f.acomptePaye ? 'checked' : ''}></div>
+    ${champ('acompteDate', 'Date de l’acompte', 'date')}
+    <div class="opt"><div class="l">Solde reçu<small>${euro(arrondi(f.total - f.acompte))}</small></div><input type="checkbox" data-k="soldePaye" ${f.soldePaye ? 'checked' : ''}></div>
+    ${champ('soldeDate', 'Date du solde', 'date')}
+    <label class="champ"><span>Mode de paiement</span><select data-k="modePaiement"><option value=""></option>${['Virement', 'Espèces', 'Chèque', 'Carte bancaire', 'PayPal / Lydia'].map(m => `<option ${m === f.modePaiement ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+    ${champ('notes', 'Notes (apparaissent sur la facture)', 'textarea')}
+  </div>
+  <div class="actions">
+    <button class="btn large" data-act="sauverFacture">Enregistrer</button>
+    <button class="btn sec" data-act="pdf" data-v="voir">Voir le PDF</button>
+    <button class="btn sec" data-act="pdf" data-v="mail">Envoyer par e-mail</button>
+    <button class="btn sec large" data-act="pdf" data-v="partager">WhatsApp / Partager</button>
+    ${f.devisId ? `<a class="btn contour large" href="#devis/${f.devisId}">Voir le devis</a>` : ''}
+    <button class="btn danger large" data-act="supprimerFacture">Supprimer cette facture</button>
+  </div>`;
+}
+
+// ---------- clients ----------
+function vueListeClients() {
+  const q = rechClients.toLowerCase();
+  const l = S.clients.filter(c => !q || [nomClient(c), c.telephone, c.email].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => (a.nom || a.prenom || '').localeCompare(b.nom || b.prenom || ''));
+  return `
+  <div class="entete"><h1>Clients</h1></div>
+  <div class="recherche"><input type="search" placeholder="Rechercher un client" value="${esc(rechClients)}" data-filtre="rechClients"></div>
+  <div class="liste">${l.map(c => {
+    const nb = S.devis.filter(d => d.clientId === c.id).length;
+    return `<a class="item" href="#client/${c.id}"><div class="gauche"><div class="t">${esc(nomClient(c) || 'Sans nom')}</div>
+      <div class="s">${esc([c.telephone, c.email].filter(Boolean).join(' · ') || '—')}</div></div>
+      <div class="droite" style="font-weight:500;color:var(--doux);font-size:13px">${nb} devis</div></a>`;
+  }).join('') || '<div class="vide">Aucun client pour l’instant. Ils sont aussi créés automatiquement avec chaque nouveau devis.</div>'}</div>
+  <button class="fab" data-act="nouveauClient">＋ Nouveau client</button>`;
+}
+function vueClient(id) {
+  const c = S.clients.find(x => x.id === id) || { id: uid(), prenom: '', nom: '', telephone: '', email: '', adresse: '', notes: '', cree: aujourdhui() };
+  brouillon = clone(c); typeBrouillon = 'client';
+  const existe = S.clients.some(x => x.id === c.id);
+  const dv = S.devis.filter(d => d.clientId === c.id).sort((a, b) => (b.numero || '').localeCompare(a.numero || ''));
+  const fa = S.factures.filter(f => f.clientId === c.id);
+  const tel = String(c.telephone || '').replace(/[^\d+]/g, '');
+  return `
+  <button class="retour" data-act="retour" data-v="#clients">‹ Clients</button>
+  <div class="entete"><h1>${esc(nomClient(c) || 'Nouveau client')}</h1></div>
+  ${existe && (tel || c.email) ? `<div class="actions" style="margin-bottom:12px">
+    ${tel ? `<a class="btn sec petit" href="tel:${esc(tel)}">Appeler</a><a class="btn sec petit" href="https://wa.me/${esc(telWa(tel))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+    ${c.email ? `<a class="btn sec petit ${tel ? 'large' : ''}" href="mailto:${esc(c.email)}">E-mail</a>` : ''}</div>` : ''}
+  <div class="carte"><div class="grille">
+    ${champ('prenom', 'Prénom')}${champ('nom', 'Nom')}
+    ${champ('telephone', 'Téléphone', 'tel')}${champ('email', 'E-mail', 'email')}
+    ${champ('adresse', 'Adresse', 'textarea', 'large')}${champ('notes', 'Notes', 'textarea', 'large')}
+  </div></div>
+  <div class="actions">
+    <button class="btn large" data-act="sauverClient">Enregistrer</button>
+    ${existe ? `<a class="btn contour large" href="#devis/nouveau?client=${c.id}">Nouveau devis pour ce client</a>` : ''}
+  </div>
+  ${existe ? `<h2>Devis</h2><div class="liste">${dv.map(d => `<a class="item" href="#devis/${d.id}"><div class="gauche"><div class="t">${esc(d.numero)}</div><div class="s">${d.evenement?.date ? frDate(d.evenement.date) : 'date à définir'} · ${esc(d.formule || '')}</div></div><div class="droite">${euro(d.total)}<br><span class="badge ${esc(d.statut)}">${esc(d.statut)}</span></div></a>`).join('') || '<div class="vide">Aucun devis.</div>'}</div>
+  ${fa.length ? `<h2>Factures</h2><div class="liste">${fa.map(f => `<a class="item" href="#facture/${f.id}"><div class="gauche"><div class="t">${esc(f.numero)}</div><div class="s">${frDate(f.date)}</div></div><div class="droite">${euro(f.total)}<br><span class="badge ${statutFacture(f).split(' ')[0]}">${statutFacture(f)}</span></div></a>`).join('')}</div>` : ''}
+  <div style="margin-top:16px"><button class="btn danger" style="width:100%" data-act="supprimerClient">Supprimer ce client</button></div>` : ''}`;
+}
+
+// ---------- réglages ----------
+function vueReglages() {
+  brouillon = params(); typeBrouillon = 'params';
+  const P = brouillon.prix;
+  const px = (k, l) => `<label class="champ"><span>${l}</span><input type="number" inputmode="decimal" step="any" min="0" data-k="prix.${k}" value="${esc(P[k])}"></label>`;
+  return `
+  <div class="entete"><h1>Réglages</h1></div>
+  <div class="carte"><h2 style="margin-top:0">Mon entreprise</h2>
+    <p class="aide" style="margin:-4px 0 12px">Ces informations apparaissent en haut des devis et factures.</p>
+    <div class="grille">
+      ${champ('entreprise.nom', 'Nom', 'text', 'large')}
+      ${champ('entreprise.adresse', 'Adresse (sert aussi au calcul des km)', 'textarea', 'large')}
+      ${champ('entreprise.telephone', 'Téléphone', 'tel')}${champ('entreprise.email', 'E-mail', 'email')}
+      ${champ('entreprise.site', 'Site / Instagram')}${champ('entreprise.siret', 'SIRET')}
+    </div></div>
+  <div class="carte"><h2 style="margin-top:0">Tarifs TTC (€)</h2>
+    <div class="grille">${px('ESSENTIEL', 'Essentiel (4 h)')}${px('PREMIUM', 'Premium (6 h)')}${px('LUXE', 'Luxe (8 h)')}${px('heureSup', 'Heure supplémentaire')}
+    ${px('anim4', 'Animateur 4 h')}${px('anim6', 'Animateur 6 h')}${px('anim8', 'Animateur 8 h')}${px('livreOr', 'Livre d’or')}${px('cle', 'Clé USB')}${px('fond', 'Fond décoratif')}</div></div>
+  <div class="carte"><h2 style="margin-top:0">Conditions</h2>
+    <div class="grille">${champ('acompte', 'Acompte (%)', 'number')}${champ('validite', 'Validité du devis (jours)', 'number')}</div>
+    ${champ('mentionTVA', 'Mention TVA (ex. : TVA non applicable, art. 293 B du CGI)')}
+    ${champ('iban', 'IBAN (affiché sur les factures)')}
+    ${champ('mentionsFacture', 'Autres mentions sur les factures', 'textarea')}</div>
+  <div class="carte"><h2 style="margin-top:0">Messages d’envoi</h2>
+    <p class="aide" style="margin:-4px 0 12px">Mots remplacés automatiquement : {prenom} {nom} {numero} {total} {date}</p>
+    ${champ('msgDevis', 'Message avec un devis', 'textarea')}${champ('msgFacture', 'Message avec une facture', 'textarea')}</div>
+  <button class="btn" style="width:100%" data-act="sauverParams">Enregistrer les réglages</button>
+  <div class="carte" style="margin-top:16px"><h2 style="margin-top:0">Connexion</h2>
+    <p class="aide" style="margin-top:0">${CFG.local ? 'Mode essai : les données sont seulement sur cet appareil.' : 'Relié au classeur Google Sheets.'}</p>
+    <div class="actions">
+      ${CFG.local ? '' : '<button class="btn sec" data-act="synchro">Synchroniser</button>'}
+      <button class="btn sec ${CFG.local ? 'large' : ''}" data-act="changerConnexion">${CFG.local ? 'Relier mon classeur Google' : 'Changer de classeur'}</button>
+      <button class="btn contour large" data-act="sauvegarde">Télécharger une sauvegarde</button>
+    </div></div>`;
+}
+
+// ---------- PDF ----------
+let LOGO;
+function chargerLogo() {
+  if (LOGO !== undefined) return Promise.resolve(LOGO);
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext('2d').drawImage(img, 0, 0);
+        LOGO = { src: c.toDataURL('image/png'), w: img.naturalWidth, h: img.naturalHeight };
+      } catch (e) { LOGO = null; }
+      res(LOGO);
+    };
+    img.onerror = () => { LOGO = null; res(null); };
+    img.src = 'icons/logo.png';
+  });
+}
+// jsPDF ne connaît que les caractères latins : on retire le reste (émojis…)
+const WIN = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+const tx = s => String(s ?? '').replace(/[\u00A0\u202F]/g, ' ').split('').filter(ch => ch.charCodeAt(0) < 256 || WIN.includes(ch)).join('');
+
+async function fairePDF(genre, o) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const P = params(), E = P.entreprise, W = 210, M = 15;
+  const BR = [107, 79, 58], BE = [245, 237, 224], TX = [62, 44, 32], GR = [125, 106, 90];
+  const devis = genre === 'DEVIS';
+  const c = devis ? calcul(o) : { lignes: o.lignes, total: o.total, acompte: o.acompte, solde: arrondi(o.total - o.acompte) };
+  const lg = await chargerLogo();
+  const T = (s, x, y, opt) => doc.text(tx(s), x, y, opt);
+  const police = (taille, gras, coul) => { doc.setFontSize(taille); doc.setFont('helvetica', gras ? 'bold' : 'normal'); doc.setTextColor(...(coul || TX)); };
+  let y;
+  const place = h => { if (y + h > 283) { doc.addPage(); y = 20; } };
+
+  // bandeau
+  doc.setFillColor(...BE); doc.rect(0, 0, W, 42, 'F');
+  if (lg) { const h = 30, w = Math.min(60, h * lg.w / lg.h); doc.addImage(lg.src, 'PNG', M, 6, w, w * lg.h / lg.w); }
+  else { police(20, true, BR); T(E.nom, M, 24); }
+  police(24, true, BR); T(genre, W - M, 17, { align: 'right' });
+  police(10, false);
+  const dDoc = o.date || aujourdhui();
+  T('N° ' + o.numero, W - M, 24, { align: 'right' });
+  T('Date : ' + frDate(dDoc), W - M, 29, { align: 'right' });
+  if (devis) T(`Valable ${P.validite} jours, jusqu’au ${frDate(plusJours(dDoc, +P.validite || 30))}`, W - M, 34, { align: 'right' });
+  else if (o.devisNumero) T('Réf. devis : ' + o.devisNumero, W - M, 34, { align: 'right' });
+
+  // entreprise / client
+  y = 52;
+  police(11, true, BR); T(E.nom || 'Memoria Events', M, y);
+  police(9, false);
+  const lE = [...lignesTexte(E.adresse), E.telephone, E.email, E.site, E.siret ? 'SIRET : ' + E.siret : ''].filter(Boolean);
+  lE.forEach((t, i) => T(t, M, y + 5 + i * 4.3));
+  const cl = o.client || {}, bx = 112, bw = W - M - bx;
+  const lC = [nomClient(cl), ...lignesTexte(cl.adresse), cl.telephone, cl.email].filter(Boolean)
+    .flatMap(t => doc.splitTextToSize(tx(t), bw - 8));
+  const bh = 10 + lC.length * 4.6;
+  doc.setDrawColor(...BR); doc.setLineWidth(0.3); doc.roundedRect(bx, y - 5, bw, bh, 2, 2);
+  police(7.5, true, GR); T('CLIENT', bx + 4, y);
+  lC.forEach((t, i) => { police(10, i === 0); T(t, bx + 4, y + 5.5 + i * 4.6); });
+  y = Math.max(y + 5 + lE.length * 4.3, y - 5 + bh) + 9;
+
+  // événement
+  const ev = o.evenement || {};
+  const lEv = [['Événement', ev.type], ['Date', frDate(ev.date)], ['Lieu', ev.lieu],
+    ['Horaires', ev.heureDebut || ev.heureFin ? `${(ev.heureDebut || '?').replace(':', 'h')} – ${(ev.heureFin || '?').replace(':', 'h')}` : ''],
+    ['Mise à disposition', frDT(ev.miseDispo)], ['Récupération', frDT(ev.recuperation)]].filter(x => x[1]);
+  if (lEv.length) {
+    police(8, true, GR); T('ÉVÉNEMENT', M, y); y += 2;
+    doc.setDrawColor(...BE); doc.setLineWidth(0.4); doc.line(M, y, W - M, y); y += 5;
+    const colW = (W - 2 * M) / 3;
+    for (let i = 0; i < lEv.length; i += 3) {
+      let h = 0;
+      [lEv[i], lEv[i + 1], lEv[i + 2]].forEach((it, j) => {
+        if (!it) return;
+        const x = M + j * colW;
+        police(7.5, false, GR); T(it[0], x, y);
+        police(10, true);
+        const v = doc.splitTextToSize(tx(it[1]), colW - 6);
+        doc.text(v, x, y + 4.5);
+        h = Math.max(h, 4.5 + v.length * 4.4);
+      });
+      y += h + 2.5;
+    }
+    y += 2;
+  }
+
+  // prestations
+  doc.autoTable({
+    startY: y, margin: { left: M, right: M },
+    head: [['Prestation', 'Détail', 'Montant TTC']],
+    body: c.lignes.map(l => [tx(l.designation), tx(l.detail || ''), tx(euro(l.montant))]),
+    theme: 'grid',
+    styles: { font: 'helvetica', fontSize: 9, textColor: TX, lineColor: [227, 213, 193], lineWidth: 0.2, cellPadding: 2.6, valign: 'middle' },
+    headStyles: { fillColor: BR, textColor: 255, fontStyle: 'bold' },
+    columnStyles: { 0: { cellWidth: 52, fontStyle: 'bold' }, 2: { cellWidth: 32, halign: 'right' } },
+    alternateRowStyles: { fillColor: [251, 247, 241] },
+    didParseCell: h => { if (h.section === 'head' && h.column.index === 2) h.cell.styles.halign = 'right'; }
+  });
+  y = doc.lastAutoTable.finalY + 6;
+
+  // totaux
+  place(34);
+  const tX = W - M - 85, y0 = y;
+  let yG = y;
+  if (devis) {
+    // conditions à gauche du total
+    const lw = tX - M - 8;
+    const lc = doc.splitTextToSize(tx(`Devis valable ${P.validite} jours à compter de sa date d’émission. Un acompte de ${P.acompte} % est demandé à la signature pour confirmer la réservation. Le solde est à régler le jour de l’événement.${P.mentionTVA ? ' ' + P.mentionTVA + '.' : ''}`), lw);
+    police(8, true, GR); T('CONDITIONS', M, y + 3); police(8.5, false); doc.text(lc, M, y + 8);
+    yG = y + 8 + lc.length * 3.9 + 3;
+  }
+  doc.setFillColor(...BR); doc.roundedRect(tX, y, 85, 11, 2, 2, 'F');
+  police(11, true, [255, 255, 255]); T('TOTAL TTC', tX + 4, y + 7.3); T(euro(c.total), W - M - 4, y + 7.3, { align: 'right' });
+  y += 17;
+  const ligneTot = (l, v, gras) => { police(9.5, gras); T(l, tX + 4, y); T(v, W - M - 4, y, { align: 'right' }); y += 5.5; };
+  if (devis) {
+    ligneTot(`Acompte de ${P.acompte} % à la signature`, euro(c.acompte));
+    ligneTot('Solde le jour de l’événement', euro(c.solde));
+    y = Math.max(y, yG);
+  } else {
+    if (o.acomptePaye) ligneTot('Acompte versé' + (o.acompteDate ? ' le ' + frDate(o.acompteDate) : ''), '- ' + euro(o.acompte));
+    if (o.soldePaye) ligneTot('Solde versé' + (o.soldeDate ? ' le ' + frDate(o.soldeDate) : ''), '- ' + euro(arrondi(o.total - o.acompte)));
+    ligneTot(o.soldePaye ? 'Facture acquittée' : 'Reste à payer', euro(resteFacture(o)), true);
+  }
+  y += 3;
+
+  // conditions et mentions
+  const paragraphe = (titre, texte) => {
+    const lignes = doc.splitTextToSize(tx(texte), W - 2 * M);
+    place(8 + lignes.length * 4.2);
+    if (titre) { police(8, true, GR); T(titre, M, y); y += 4.5; }
+    police(9, false); doc.text(lignes, M, y); y += lignes.length * 4.2 + 4;
+  };
+  if (devis) {
+    if (o.notes) paragraphe('REMARQUES', o.notes);
+    // droit à l'image
+    const txtImg = `J’autorise ${E.nom || 'Memoria Events'} à utiliser certaines photos prises lors de l’événement pour sa communication (site internet, réseaux sociaux).`;
+    paragraphe('AUTORISATION DE DROIT À L’IMAGE', txtImg);
+    place(10);
+    doc.setDrawColor(...TX); doc.setLineWidth(0.3);
+    doc.rect(M, y - 3.3, 3.8, 3.8); police(9.5, false); T('Oui, j’autorise', M + 6, y);
+    doc.rect(M + 55, y - 3.3, 3.8, 3.8); T('Non, je n’autorise pas', M + 61, y);
+    y += 7;
+    // signatures
+    place(32);
+    const sw = (W - 2 * M - 8) / 2;
+    doc.setDrawColor(...BR); doc.roundedRect(M, y, sw, 28, 2, 2); doc.roundedRect(M + sw + 8, y, sw, 28, 2, 2);
+    police(8, true, GR); T('LE PRESTATAIRE', M + 4, y + 5.5); T('LE CLIENT', M + sw + 12, y + 5.5);
+    police(8, false, GR); T(E.nom || 'Memoria Events', M + 4, y + 10);
+    doc.text(doc.splitTextToSize(tx('Date, signature et mention « Bon pour accord »'), sw - 8), M + sw + 12, y + 10);
+    y += 32;
+  } else {
+    const m = [];
+    if (o.modePaiement) m.push('Mode de paiement : ' + o.modePaiement + '.');
+    if (P.iban) m.push('IBAN : ' + P.iban);
+    if (P.mentionTVA) m.push(P.mentionTVA + '.');
+    if (P.mentionsFacture) m.push(P.mentionsFacture);
+    if (m.length) paragraphe('INFORMATIONS', m.join('\n'));
+    if (o.notes) paragraphe('REMARQUES', o.notes);
+  }
+
+  // pied de page
+  const n = doc.getNumberOfPages();
+  const pied = [E.nom, lignesTexte(E.adresse).join(', '), E.siret ? 'SIRET ' + E.siret : ''].filter(Boolean).join(' · ');
+  for (let i = 1; i <= n; i++) {
+    doc.setPage(i);
+    doc.setDrawColor(...BE); doc.setLineWidth(0.4); doc.line(M, 287, W - M, 287);
+    police(7.5, false, GR); T(pied, W / 2, 291, { align: 'center' });
+    if (n > 1) T(`${i} / ${n}`, W - M, 291, { align: 'right' });
+  }
+  return doc;
+}
+
+function telWa(t) {
+  t = String(t || '').replace(/[^\d+]/g, '');
+  if (t.startsWith('+')) return t.slice(1);
+  if (t.startsWith('00')) return t.slice(2);
+  if (t.startsWith('0')) return '33' + t.slice(1);
+  return t;
+}
+function message(modele, o) {
+  const date = o.evenement?.date ? frDate(o.evenement.date) : '';
+  return String(modele || '').replace(/\{prenom\}/g, o.client?.prenom || nomClient(o.client)).replace(/\{nom\}/g, o.client?.nom || '')
+    .replace(/\{numero\}/g, o.numero).replace(/\{total\}/g, euro(o.total)).replace(/\{date\}/g, date);
+}
+function telecharger(blob, nom) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+
+async function actionPDF(mode) {
+  const devis = typeBrouillon === 'devis';
+  if (devis && !validerDevis()) return;
+  if (!devis) sauverFactureBrouillon(true);
+  const o = devis ? S.devis.find(x => x.id === brouillon.id) : S.factures.find(x => x.id === brouillon.id);
+  const doc = await fairePDF(devis ? 'DEVIS' : 'FACTURE', o);
+  const nom = `${devis ? 'Devis' : 'Facture'} ${o.numero} - ${nomClient(o.client)}.pdf`.replace(/[\\/:*?"<>|]/g, '');
+  const P = params(), msg = message(devis ? P.msgDevis : P.msgFacture, o);
+  const marquerEnvoye = () => { if (devis && o.statut === 'Brouillon') { o.statut = 'Envoyé'; enregistrer('devis', o); brouillon.statut = 'Envoyé'; const s = document.querySelector('[data-k="statut"]'); if (s) s.value = 'Envoyé'; } };
+
+  if (mode === 'voir') {
+    const blob = doc.output('blob');
+    const w = window.open(URL.createObjectURL(blob), '_blank');
+    if (!w) telecharger(blob, nom);
+    return;
+  }
+  if (mode === 'mail') {
+    const to = o.client?.email;
+    if (!to) { toast('Ajoute l’e-mail du client.'); return; }
+    if (CFG.local) {
+      // sans classeur : on télécharge le PDF et on ouvre l'application e-mail
+      telecharger(doc.output('blob'), nom);
+      location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(nom.replace('.pdf', ''))}&body=${encodeURIComponent(msg + '\n\n(PDF à joindre : il vient d’être téléchargé)')}`;
+      marquerEnvoye(); return;
+    }
+    if (!confirm(`Envoyer ${nom} à ${to} depuis ton compte Gmail ?`)) return;
+    toast('Envoi en cours…');
+    try {
+      await api('email', {
+        to, sujet: `${devis ? 'Votre devis' : 'Votre facture'} ${o.numero} – ${P.entreprise.nom}`, message: msg,
+        nomFichier: nom, base64: doc.output('datauristring').split(',')[1],
+        nomExpediteur: P.entreprise.nom, repondreA: P.entreprise.email
+      });
+      toast('E-mail envoyé à ' + to); marquerEnvoye();
+    } catch (e) { toast('Envoi impossible : ' + (e.message === 'CLE' ? 'code secret refusé' : 'vérifie ta connexion')); }
+    return;
+  }
+  if (mode === 'partager') {
+    const blob = doc.output('blob'), fic = new File([blob], nom, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [fic] })) {
+      try { await navigator.share({ files: [fic], title: nom, text: msg }); marquerEnvoye(); }
+      catch (e) { if (e.name !== 'AbortError') toast('Partage impossible.'); }
+    } else {
+      telecharger(blob, nom);
+      const tel = telWa(o.client?.telephone);
+      window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank');
+      toast('PDF téléchargé : glisse-le dans la conversation WhatsApp.');
+      marquerEnvoye();
+    }
+  }
+}
+
+function sauverFactureBrouillon(silencieux) {
+  const f = brouillon;
+  if (f.acomptePaye && !f.acompteDate) f.acompteDate = aujourdhui();
+  if (f.soldePaye && !f.soldeDate) f.soldeDate = aujourdhui();
+  f.statut = statutFacture(f);
+  enregistrer('factures', clone(f));
+  if (!silencieux) { toast('Facture enregistrée'); rendre(); }
+}
+
+// ---------- import du devis signé ----------
+$('#fichier').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; ev.target.value = '';
+  if (!f || typeBrouillon !== 'devis') return;
+  if (!validerDevis()) return;
+  const d = S.devis.find(x => x.id === brouillon.id);
+  if (CFG.local) {
+    d.signe = { url: '', date: aujourdhui(), nom: f.name }; d.statut = 'Signé'; enregistrer('devis', d);
+    toast('Devis marqué comme signé (le fichier sera rangé dans Google Drive une fois le classeur relié).'); rendre(); return;
+  }
+  toast('Envoi du fichier…');
+  try {
+    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
+    const ext = (f.name.split('.').pop() || 'pdf').toLowerCase();
+    const r = await api('fichier', { nom: `${d.numero} signé - ${nomClient(d.client)}.${ext}`, mime: f.type, base64: b64 });
+    d.signe = { url: r.url, date: aujourdhui(), nom: f.name }; d.statut = 'Signé';
+    enregistrer('devis', d); toast('Devis signé importé ✓'); rendre();
+  } catch (e) { toast('Import impossible : vérifie ta connexion.'); }
+});
+
+// ---------- actions ----------
+const ACT = {
+  retour: el => aller(el.dataset.v),
+  synchro: () => { if (CFG.local) aller('#reglages'); else synchroniser(true); },
+  modeLocal: () => { CFG = { local: true }; ecrire('memoria_cfg', CFG); aller('#accueil'); },
+  mois: el => { const m = (moisCal || aujourdhui().slice(0, 7)).split('-').map(Number); const d = new Date(m[0], m[1] - 1 + (+el.dataset.v), 1); moisCal = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; jourSel = null; rendre(); },
+  jour: el => { jourSel = el.dataset.v && el.dataset.v !== jourSel ? el.dataset.v : null; rendre(); },
+  nouveauDevis: el => aller('#devis/nouveau' + (el.dataset.v ? '?date=' + el.dataset.v : '')),
+  nouveauClient: () => aller('#client/nouveau'),
+  filtreDevis: el => { filtreDevis = el.dataset.v; rendre(); },
+  formule: el => { brouillon.formule = el.dataset.v; majDevis(); },
+  anim: el => { brouillon.options.animateur = +el.dataset.v; majDevis(); },
+  hs: el => { brouillon.options.heuresSup = Math.max(0, (+brouillon.options.heuresSup || 0) + (+el.dataset.v)); majDevis(); },
+  distance: async () => {
+    const de = params().entreprise.adresse, a = brouillon.evenement.lieu;
+    if (!de) { toast('Renseigne ton adresse dans Réglages.'); return; }
+    if (!a) { toast('Renseigne le lieu de l’événement.'); return; }
+    if (CFG.local) { toast('Le calcul automatique demande le classeur Google : saisis les km à la main.'); return; }
+    toast('Calcul de la distance…');
+    try {
+      const r = await api('distance', { de: lignesTexte(de).join(', '), a });
+      brouillon.km = r.km; const i = document.querySelector('[data-k="km"]'); if (i) i.value = r.km;
+      majRecap(); toast(`${String(r.km).replace('.', ',')} km aller`);
+    } catch (e) { toast('Distance introuvable : saisis les km à la main.'); }
+  },
+  sauverDevis: () => { if (validerDevis()) { toast('Devis enregistré'); if (location.hash.includes('nouveau')) location.replace('#devis/' + brouillon.id); else rendre(); } },
+  pdf: el => actionPDF(el.dataset.v),
+  importer: () => $('#fichier').click(),
+  facturer: () => {
+    if (!validerDevis()) return;
+    let f = S.factures.find(x => x.devisId === brouillon.id);
+    if (!f) { f = creerFacture(S.devis.find(x => x.id === brouillon.id)); toast('Facture ' + f.numero + ' créée'); }
+    aller('#facture/' + f.id);
+  },
+  supprimerDevis: () => { if (confirm('Supprimer définitivement ce devis ?')) { effacer('devis', brouillon.id); toast('Devis supprimé'); aller('#devis'); } },
+  sauverFacture: () => sauverFactureBrouillon(false),
+  supprimerFacture: () => { if (confirm('Supprimer définitivement cette facture ?')) { effacer('factures', brouillon.id); toast('Facture supprimée'); aller('#factures'); } },
+  sauverClient: () => {
+    if (!brouillon.nom && !brouillon.prenom) { toast('Indique au moins un nom.'); return; }
+    enregistrer('clients', clone(brouillon)); toast('Client enregistré');
+    if (location.hash.includes('nouveau')) location.replace('#client/' + brouillon.id); else rendre();
+  },
+  supprimerClient: () => {
+    if (S.devis.some(d => d.clientId === brouillon.id)) { if (!confirm('Ce client a des devis. Les devis seront gardés. Supprimer quand même la fiche client ?')) return; }
+    else if (!confirm('Supprimer définitivement ce client ?')) return;
+    effacer('clients', brouillon.id); toast('Client supprimé'); aller('#clients');
+  },
+  sauverParams: () => {
+    ['acompte', 'validite'].forEach(k => brouillon[k] = +brouillon[k] || DEFAUT_PARAMS[k]);
+    Object.keys(brouillon.prix).forEach(k => brouillon.prix[k] = +brouillon.prix[k] || 0);
+    enregistrerParams(clone(brouillon)); toast('Réglages enregistrés');
+  },
+  changerConnexion: () => { CFG = null; ecrire('memoria_cfg', null); rendre(); },
+  sauvegarde: () => telecharger(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }), `memoria-sauvegarde-${aujourdhui()}.json`)
+};
+
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-act]');
+  if (!el || !ACT[el.dataset.act]) return;
+  ev.preventDefault(); ACT[el.dataset.act](el);
+});
+function surSaisie(ev) {
+  const el = ev.target;
+  if (el.dataset.filtre) {
+    if (el.dataset.filtre === 'rechDevis') rechDevis = el.value; else rechClients = el.value;
+    const pos = el.selectionStart; rendre();
+    const n = document.querySelector(`[data-filtre="${el.dataset.filtre}"]`); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) { } }
+    return;
+  }
+  if (el.id === 'choixClient' && ev.type === 'change') {
+    const c = S.clients.find(x => x.id === el.value);
+    brouillon.clientId = c ? c.id : '';
+    brouillon.client = c ? clientInfos(c) : { prenom: '', nom: '', telephone: '', email: '', adresse: '' };
+    ['prenom', 'nom', 'telephone', 'email', 'adresse'].forEach(k => { const i = document.querySelector(`[data-k="client.${k}"]`); if (i) i.value = brouillon.client[k]; });
+    return;
+  }
+  const k = el.dataset.k; if (!k || !brouillon) return;
+  const v = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? '' : +el.value) : el.value;
+  ecrireChemin(brouillon, k, v);
+  if (typeBrouillon === 'devis') majRecap();
+}
+document.addEventListener('input', surSaisie);
+document.addEventListener('change', surSaisie);
+
+// ---------- démarrage ----------
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+chargerLogo();
+rendre();
+if (CFG && !CFG.local) synchroniser(true);
+</script>
+</body>
+</html>
