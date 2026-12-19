@@ -280,7 +280,7 @@ const TYPES_EVT = ['Mariage', 'Anniversaire', 'Baptême', 'Soirée d’entrepris
 const DEFAUT_PARAMS = {
   entreprise: { nom: 'Memoria Events', adresse: '', telephone: '', email: '', site: '', siret: '' },
   prix: { ESSENTIEL: 350, PREMIUM: 520, LUXE: 690, anim4: 80, anim6: 120, anim8: 160, livreOr: 70, cle: 30, fond: 60, heureSup: 50 },
-  acompte: 30, validite: 30,
+  acompte: 30, validite: 30, caution: 1000,
   conso: { capacite: 700, seuil: 350, prixKit: 0 },
   stock: {},
   stockRegles: { kits: { objectif: 3, seuil: 1 }, livreOr: { objectif: 5, seuil: 2 }, cle: { objectif: 5, seuil: 2 } },
@@ -1209,7 +1209,7 @@ function vueReglages() {
     <div class="grille">${px('ESSENTIEL', 'Essentiel (4 h)')}${px('PREMIUM', 'Premium (6 h)')}${px('LUXE', 'Luxe (8 h)')}${px('heureSup', 'Heure supplémentaire')}
     ${px('anim4', 'Animateur 4 h')}${px('anim6', 'Animateur 6 h')}${px('anim8', 'Animateur 8 h')}${px('livreOr', 'Livre d’or')}${px('cle', 'Clé USB')}${px('fond', 'Fond décoratif')}</div></div>
   <div class="carte"><h2 style="margin-top:0">Conditions</h2>
-    <div class="grille">${champ('acompte', 'Acompte (%)', 'number')}${champ('validite', 'Validité du devis (jours)', 'number')}</div>
+    <div class="grille">${champ('acompte', 'Acompte (%)', 'number')}${champ('validite', 'Validité du devis (jours)', 'number')}${champ('caution', 'Caution (€, 0 = aucune)', 'number', 'large')}</div>
     ${champ('mentionTVA', 'Mention TVA (ex. : TVA non applicable, art. 293 B du CGI)')}
     ${champ('iban', 'IBAN (affiché sur les factures)')}
     ${champ('mentionsFacture', 'Autres mentions sur les factures', 'textarea')}</div>
@@ -1406,7 +1406,7 @@ async function fairePDF(genre, o) {
     // ---------- page 2 ----------
     nouvellePage();
     titre('Validité du devis');
-    mixte([[`Le présent devis est valable ${P.validite} jours à compter de sa date d’émission, soit jusqu’au : `, false], [frDate(plusJours(dDoc, +P.validite || 30)), true], ['.', false]], M, y, 10);
+    mixte([[`Le présent devis est valable ${P.validite} jours à compter de sa date d’émission, soit jusqu’au :  `, false], [frDate(plusJours(dDoc, +P.validite || 30)), true], ['.', false]], M, y, 10);
     y += 11;
     if (o.notes) { titre('Remarques'); paragraphe(o.notes); y += 4; }
 
@@ -1423,6 +1423,12 @@ async function fairePDF(genre, o) {
     paragraphe(`Acompte de ${P.acompte} % (${euro(c.acompte)}) à la signature du devis, par Wero, virement bancaire ou Paypal. Le devis ne sera considéré comme accepté et la réservation définitivement confirmée qu’à réception de l’acompte.`);
     y += 1.5;
     paragraphe(`Le solde de la prestation (${euro(c.solde)}) devra être réglé au plus tard le jour de l’événement, avant le début de la prestation. Le paiement pourra être effectué par espèces, virement bancaire, Wero ou PayPal. À défaut de réception du paiement dans ce délai, ${nomE} se réserve le droit de ne pas assurer la prestation.`);
+    if (+P.caution > 0) {
+      y += 1.5;
+      mixte([['Caution : ', true], [`${euro(P.caution)} par chèque, remis à l’installation du matériel.`, false]], M, y, 10);
+      y += 5.2;
+      paragraphe('Le chèque de caution n’est pas encaissé : il est restitué à la récupération du matériel, sous réserve de son bon état et du retour de l’ensemble des accessoires.');
+    }
     y += 6;
 
     titre('Autorisation du droit à l’image');
@@ -1671,6 +1677,7 @@ const ACT = {
   },
   sauverParams: () => {
     ['acompte', 'validite'].forEach(k => brouillon[k] = +brouillon[k] || DEFAUT_PARAMS[k]);
+    brouillon.caution = brouillon.caution === '' ? 0 : (+brouillon.caution || 0);
     Object.keys(brouillon.prix).forEach(k => brouillon.prix[k] = +brouillon.prix[k] || 0);
     Object.keys(brouillon.fiscal).forEach(k => brouillon.fiscal[k] = +brouillon.fiscal[k] || 0);
     Object.keys(brouillon.stockRegles).forEach(k => ['objectif', 'seuil'].forEach(c => brouillon.stockRegles[k][c] = +brouillon.stockRegles[k][c] || 0));
