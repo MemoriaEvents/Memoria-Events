@@ -32,7 +32,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
   padding:calc(10px + var(--sat)) 18px 10px;background:rgba(245,237,224,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--ligne)}
 .marque{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;letter-spacing:.02em}
-.marque img{width:34px;height:34px;border-radius:50%}
+.marque img{height:34px;width:auto}
 #sync{border:0;background:var(--carte);border-radius:20px;padding:6px 12px;font-size:13px;color:var(--doux);display:flex;align-items:center;gap:6px;box-shadow:var(--ombre)}
 #sync i{width:8px;height:8px;border-radius:50%;background:var(--caramel);display:inline-block}
 #sync.ok i{background:var(--ok)} #sync.err i{background:var(--alerte)} #sync.sync i{animation:clig 1s infinite}
@@ -142,7 +142,7 @@ textarea{min-height:80px;resize:vertical}
 #toast.vu{opacity:1;transform:translateX(-50%)}
 .connexion{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
 .connexion .carte{max-width:420px;width:100%;padding:28px 24px;text-align:center}
-.connexion img{width:96px;height:96px;border-radius:50%}
+.connexion img{width:230px;max-width:80%;height:auto}
 .connexion h1{margin:6px 0 4px}
 .connexion p{color:var(--doux);font-size:14.5px}
 .connexion form{text-align:left;margin-top:16px}
@@ -156,7 +156,7 @@ body.sans-nav{padding-left:0}
 </head>
 <body>
 <header id="top">
-  <div class="marque"><img src="icons/logo.png" alt="">Memoria Events</div>
+  <div class="marque"><img src="icons/logo.png" alt="Memoria Events"></div>
   <button id="sync" type="button" data-act="synchro"><i></i><span>…</span></button>
 </header>
 <main id="app"></main>
@@ -354,8 +354,8 @@ function vueConnexion() {
   document.body.classList.add('sans-nav');
   $('#app').innerHTML = `
   <div class="connexion"><div class="carte">
-    <img src="icons/logo.png" alt="">
-    <h1>Memoria Events</h1>
+    <img src="icons/logo.png" alt="Memoria Events">
+    <h1 style="font-size:22px">Bienvenue</h1>
     <p>Relie l’application à ton classeur Google Sheets pour retrouver tes données sur ton téléphone et ton ordinateur.</p>
     <form id="fConnexion">
       <label class="champ"><span>URL du script (finit par /exec)</span><input id="cUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" required></label>
