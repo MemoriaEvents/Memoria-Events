@@ -254,6 +254,7 @@ body.sans-nav{padding-left:0}
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
 <script src="lib/cormorant.js"></script>
+<script src="lib/pdf-lib.min.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1502,6 +1503,23 @@ function lignesPDF(o) {
   return L;
 }
 
+let CGP = null;
+function chargerCGP() {
+  if (!CGP) CGP = fetch('cgp.pdf', { cache: 'no-cache' }).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  return CGP;
+}
+async function avecCGP(doc) {
+  const base = new Uint8Array(doc.output('arraybuffer'));
+  try {
+    const cg = await chargerCGP();
+    if (!cg || !window.PDFLib) return base;
+    const out = await PDFLib.PDFDocument.load(base), src = await PDFLib.PDFDocument.load(cg);
+    (await out.copyPages(src, src.getPageIndices())).forEach(pg => out.addPage(pg));
+    return await out.save();
+  } catch (e) { return base; }
+}
+function enBase64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+
 function telWa(t) {
   t = String(t || '').replace(/[^\d+]/g, '');
   if (t.startsWith('+')) return t.slice(1);
@@ -1524,7 +1542,10 @@ async function actionPDF(mode) {
   if (devis && !validerDevis()) return;
   if (!devis) sauverFactureBrouillon(true);
   const o = devis ? S.devis.find(x => x.id === brouillon.id) : S.factures.find(x => x.id === brouillon.id);
-  const doc = await fairePDF(devis ? 'DEVIS' : 'FACTURE', o);
+  const doc0 = await fairePDF(devis ? 'DEVIS' : 'FACTURE', o);
+  // devis : les conditions générales (cgp.pdf) sont ajoutées à la fin du PDF
+  const octets = devis && params().joindreCGP !== false ? await avecCGP(doc0) : new Uint8Array(doc0.output('arraybuffer'));
+  const doc = { output: t => t === 'blob' ? new Blob([octets], { type: 'application/pdf' }) : 'data:application/pdf;base64,' + enBase64(octets) };
   const nom = `${devis ? 'Devis' : 'Facture'} ${o.numero} - ${nomClient(o.client)}.pdf`.replace(/[\\/:*?"<>|]/g, '');
   const P = params(), msg = message(devis ? P.msgDevis : P.msgFacture, o);
   const marquerEnvoye = () => { if (devis && o.statut === 'Brouillon') { o.statut = 'Envoyé'; enregistrer('devis', o); brouillon.statut = 'Envoyé'; const s = document.querySelector('[data-k="statut"]'); if (s) s.value = 'Envoyé'; } };
@@ -1704,7 +1725,7 @@ document.addEventListener('change', surSaisie);
 // ---------- démarrage ----------
 reparerClients(); garder();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
-chargerLogo();
+chargerLogo(); chargerCGP();
 rendre();
 if (CFG && !CFG.local) synchroniser(true);
 </script>
