@@ -367,6 +367,7 @@ async function synchroniser(complet) {
       const t = await api('tout');
       S = { clients: t.clients || [], devis: t.devis || [], factures: t.factures || [], depenses: t.depenses || S.depenses || [], params: t.params || {} };
       appliquerEnAttente();
+      reparerClients();
       garder();
       if (!brouillon) rendre();
     }
@@ -388,6 +389,15 @@ function appliquerEnAttente() {
     if (op.action === 'enregistrer' && d.obj && S[d.type]) { const L = S[d.type], i = L.findIndex(x => x.id === d.obj.id); if (i >= 0) L[i] = d.obj; else L.push(d.obj); }
     else if (op.action === 'supprimer' && S[d.type]) S[d.type] = S[d.type].filter(x => x.id !== d.id);
     else if (op.action === 'params') S.params = d.params;
+  });
+}
+// chaque devis doit avoir sa fiche client : on recrée celles qui manquent
+function reparerClients() {
+  S.devis.forEach(d => {
+    if (!d.clientId || S.clients.some(c => c.id === d.clientId)) return;
+    if (!d.client || !(d.client.nom || d.client.prenom)) return;
+    const c = Object.assign({ id: d.clientId, notes: '', cree: d.date || aujourdhui() }, clientInfos(d.client));
+    S.clients.push(c); FILE.push({ action: 'enregistrer', d: { type: 'clients', obj: c } });
   });
 }
 function envoyerOp(action, d) { FILE.push({ action, d }); garder(); synchroniser(false); }
@@ -1629,6 +1639,7 @@ const ACT = {
   supprimerClient: () => {
     if (S.devis.some(d => d.clientId === brouillon.id)) { if (!confirm('Ce client a des devis. Les devis seront gardés. Supprimer quand même la fiche client ?')) return; }
     else if (!confirm('Supprimer définitivement ce client ?')) return;
+    S.devis.filter(d => d.clientId === brouillon.id).forEach(d => { d.clientId = ''; enregistrer('devis', d); });
     effacer('clients', brouillon.id); toast('Client supprimé'); aller('#clients');
   },
   sauverParams: () => {
@@ -1684,6 +1695,7 @@ document.addEventListener('input', surSaisie);
 document.addEventListener('change', surSaisie);
 
 // ---------- démarrage ----------
+reparerClients(); garder();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 chargerLogo();
 rendre();
