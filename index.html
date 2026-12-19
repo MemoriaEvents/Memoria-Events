@@ -172,6 +172,7 @@ body.sans-nav{padding-left:0}
 
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
+<script src="lib/cormorant.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -590,6 +591,7 @@ function creerFacture(d) {
   const f = {
     id: uid(), numero: prochainNumero('F', S.factures), date: aujourdhui(), devisId: d.id, devisNumero: d.numero,
     clientId: d.clientId, client: clone(d.client), evenement: clone(d.evenement), lignes: c.lignes,
+    formule: d.formule, options: clone(d.options || {}), km: d.km, supplementDeplacement: d.supplementDeplacement, remise: d.remise, remiseMotif: d.remiseMotif,
     total: c.total, acompte: c.acompte, acomptePaye: false, acompteDate: '', soldePaye: false, soldeDate: '',
     modePaiement: '', notes: '', statut: 'À payer'
   };
@@ -745,153 +747,242 @@ const tx = s => String(s ?? '').replace(/[\u00A0\u202F]/g, ' ').split('').filter
 async function fairePDF(genre, o) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-  const P = params(), E = P.entreprise, W = 210, M = 15;
-  const BR = [107, 79, 58], BE = [245, 237, 224], TX = [62, 44, 32], GR = [125, 106, 90];
+  if (window.CORMORANT_600) {
+    doc.addFileToVFS('corm600.ttf', window.CORMORANT_600); doc.addFont('corm600.ttf', 'Corm', 'normal');
+    doc.addFileToVFS('corm700.ttf', window.CORMORANT_700); doc.addFont('corm700.ttf', 'Corm', 'bold');
+  }
+  const SERIF = window.CORMORANT_600 ? 'Corm' : 'times';
+  const P = params(), E = P.entreprise, W = 210, H = 297, M = 15, CW = W - 2 * M;
+  const BR = [139, 94, 72], BR2 = [160, 112, 88], TX = [51, 41, 35], GR = [120, 110, 102], GR2 = [128, 120, 113];
+  const BE = [242, 230, 218], BORD = [233, 222, 207], FOND = [253, 251, 247], ALT = [250, 245, 239];
   const devis = genre === 'DEVIS';
-  const c = devis ? calcul(o) : { lignes: o.lignes, total: o.total, acompte: o.acompte, solde: arrondi(o.total - o.acompte) };
+  const c = devis ? calcul(o) : { total: o.total, acompte: o.acompte, solde: arrondi(o.total - o.acompte) };
   const lg = await chargerLogo();
-  const T = (s, x, y, opt) => doc.text(tx(s), x, y, opt);
-  const police = (taille, gras, coul) => { doc.setFontSize(taille); doc.setFont('helvetica', gras ? 'bold' : 'normal'); doc.setTextColor(...(coul || TX)); };
-  let y;
-  const place = h => { if (y + h > 283) { doc.addPage(); y = 20; } };
-
-  // bandeau
-  doc.setFillColor(...BE); doc.rect(0, 0, W, 42, 'F');
-  if (lg) { const h = 30, w = Math.min(60, h * lg.w / lg.h); doc.addImage(lg.src, 'PNG', M, 6, w, w * lg.h / lg.w); }
-  else { police(20, true, BR); T(E.nom, M, 24); }
-  police(24, true, BR); T(genre, W - M, 17, { align: 'right' });
-  police(10, false);
+  const nomE = E.nom || 'Memoria Events';
   const dDoc = o.date || aujourdhui();
-  T('N° ' + o.numero, W - M, 24, { align: 'right' });
-  T('Date : ' + frDate(dDoc), W - M, 29, { align: 'right' });
-  if (devis) T(`Valable ${P.validite} jours, jusqu’au ${frDate(plusJours(dDoc, +P.validite || 30))}`, W - M, 34, { align: 'right' });
-  else if (o.devisNumero) T('Réf. devis : ' + o.devisNumero, W - M, 34, { align: 'right' });
+  let y;
 
-  // entreprise / client
-  y = 52;
-  police(11, true, BR); T(E.nom || 'Memoria Events', M, y);
-  police(9, false);
-  const lE = [...lignesTexte(E.adresse), E.telephone, E.email, E.site, E.siret ? 'SIRET : ' + E.siret : ''].filter(Boolean);
-  lE.forEach((t, i) => T(t, M, y + 5 + i * 4.3));
-  const cl = o.client || {}, bx = 112, bw = W - M - bx;
-  const lC = [nomClient(cl), ...lignesTexte(cl.adresse), cl.telephone, cl.email].filter(Boolean)
-    .flatMap(t => doc.splitTextToSize(tx(t), bw - 8));
-  const bh = 10 + lC.length * 4.6;
-  doc.setDrawColor(...BR); doc.setLineWidth(0.3); doc.roundedRect(bx, y - 5, bw, bh, 2, 2);
-  police(7.5, true, GR); T('CLIENT', bx + 4, y);
-  lC.forEach((t, i) => { police(10, i === 0); T(t, bx + 4, y + 5.5 + i * 4.6); });
-  y = Math.max(y + 5 + lE.length * 4.3, y - 5 + bh) + 9;
-
-  // événement
-  const ev = o.evenement || {};
-  const lEv = [['Événement', ev.type], ['Date', frDate(ev.date)], ['Lieu', ev.lieu],
-    ['Horaires', ev.heureDebut || ev.heureFin ? `${(ev.heureDebut || '?').replace(':', 'h')} – ${(ev.heureFin || '?').replace(':', 'h')}` : ''],
-    ['Mise à disposition', frDT(ev.miseDispo)], ['Récupération', frDT(ev.recuperation)]].filter(x => x[1]);
-  if (lEv.length) {
-    police(8, true, GR); T('ÉVÉNEMENT', M, y); y += 2;
-    doc.setDrawColor(...BE); doc.setLineWidth(0.4); doc.line(M, y, W - M, y); y += 5;
-    const colW = (W - 2 * M) / 3;
-    for (let i = 0; i < lEv.length; i += 3) {
-      let h = 0;
-      [lEv[i], lEv[i + 1], lEv[i + 2]].forEach((it, j) => {
-        if (!it) return;
-        const x = M + j * colW;
-        police(7.5, false, GR); T(it[0], x, y);
-        police(10, true);
-        const v = doc.splitTextToSize(tx(it[1]), colW - 6);
-        doc.text(v, x, y + 4.5);
-        h = Math.max(h, 4.5 + v.length * 4.4);
-      });
-      y += h + 2.5;
-    }
-    y += 2;
-  }
-
-  // prestations
-  doc.autoTable({
-    startY: y, margin: { left: M, right: M },
-    head: [['Prestation', 'Détail', 'Montant TTC']],
-    body: c.lignes.map(l => [tx(l.designation), tx(l.detail || ''), tx(euro(l.montant))]),
-    theme: 'grid',
-    styles: { font: 'helvetica', fontSize: 9, textColor: TX, lineColor: [227, 213, 193], lineWidth: 0.2, cellPadding: 2.6, valign: 'middle' },
-    headStyles: { fillColor: BR, textColor: 255, fontStyle: 'bold' },
-    columnStyles: { 0: { cellWidth: 52, fontStyle: 'bold' }, 2: { cellWidth: 32, halign: 'right' } },
-    alternateRowStyles: { fillColor: [251, 247, 241] },
-    didParseCell: h => { if (h.section === 'head' && h.column.index === 2) h.cell.styles.halign = 'right'; }
-  });
-  y = doc.lastAutoTable.finalY + 6;
-
-  // totaux
-  place(34);
-  const tX = W - M - 85, y0 = y;
-  let yG = y;
-  if (devis) {
-    // conditions à gauche du total
-    const lw = tX - M - 8;
-    const lc = doc.splitTextToSize(tx(`Devis valable ${P.validite} jours à compter de sa date d’émission. Un acompte de ${P.acompte} % est demandé à la signature pour confirmer la réservation. Le solde est à régler le jour de l’événement.${P.mentionTVA ? ' ' + P.mentionTVA + '.' : ''}`), lw);
-    police(8, true, GR); T('CONDITIONS', M, y + 3); police(8.5, false); doc.text(lc, M, y + 8);
-    yG = y + 8 + lc.length * 3.9 + 3;
-  }
-  doc.setFillColor(...BR); doc.roundedRect(tX, y, 85, 11, 2, 2, 'F');
-  police(11, true, [255, 255, 255]); T('TOTAL TTC', tX + 4, y + 7.3); T(euro(c.total), W - M - 4, y + 7.3, { align: 'right' });
-  y += 17;
-  const ligneTot = (l, v, gras) => { police(9.5, gras); T(l, tX + 4, y); T(v, W - M - 4, y, { align: 'right' }); y += 5.5; };
-  if (devis) {
-    ligneTot(`Acompte de ${P.acompte} % à la signature`, euro(c.acompte));
-    ligneTot('Solde le jour de l’événement', euro(c.solde));
-    y = Math.max(y, yG);
-  } else {
-    if (o.acomptePaye) ligneTot('Acompte versé' + (o.acompteDate ? ' le ' + frDate(o.acompteDate) : ''), '- ' + euro(o.acompte));
-    if (o.soldePaye) ligneTot('Solde versé' + (o.soldeDate ? ' le ' + frDate(o.soldeDate) : ''), '- ' + euro(arrondi(o.total - o.acompte)));
-    ligneTot(o.soldePaye ? 'Facture acquittée' : 'Reste à payer', euro(resteFacture(o)), true);
-  }
-  y += 3;
-
-  // conditions et mentions
-  const paragraphe = (titre, texte) => {
-    const lignes = doc.splitTextToSize(tx(texte), W - 2 * M);
-    place(8 + lignes.length * 4.2);
-    if (titre) { police(8, true, GR); T(titre, M, y); y += 4.5; }
-    police(9, false); doc.text(lignes, M, y); y += lignes.length * 4.2 + 4;
+  const police = (f, style, taille, coul) => { doc.setFont(f, style); doc.setFontSize(taille); doc.setTextColor(...(coul || TX)); };
+  const T = (s, x, yy, opt) => doc.text(tx(s), x, yy, opt);
+  const espace = (s, x, yy, opt) => { doc.setCharSpace(0.55); T(String(s).toUpperCase(), x, yy, opt); doc.setCharSpace(0); };
+  const fond = () => { doc.setFillColor(...FOND); doc.rect(0, 0, W, H, 'F'); };
+  const nouvellePage = () => { doc.addPage(); fond(); y = 20; };
+  const place = h => { if (y + h > H - 14) nouvellePage(); };
+  // texte avec morceaux en gras : [[texte, gras], …]
+  const mixte = (parts, x, yy, taille) => {
+    let cx = x;
+    parts.forEach(([s, g]) => { police('helvetica', g ? 'bold' : 'normal', taille || 10, TX); T(s, cx, yy); cx += doc.getTextWidth(tx(s)) + (/\s$/.test(s) ? 0.25 : 0); });
   };
+  const paragraphe = (s, taille, inter) => {
+    police('helvetica', 'normal', taille || 10, TX);
+    const l = doc.splitTextToSize(tx(s), CW);
+    place(l.length * (inter || 5) + 2);
+    doc.text(l, M, y, { lineHeightFactor: 1.45 });
+    y += l.length * (inter || 5) + 2.5;
+  };
+  const titre = s => {
+    place(16);
+    police(SERIF, 'bold', 16, BR); T(s, M, y);
+    y += 3; doc.setDrawColor(...BORD); doc.setLineWidth(0.5); doc.line(M, y, W - M, y); y += 7;
+  };
+
+  fond();
+  // ---------- en-tête ----------
+  doc.setFillColor(...BE); doc.roundedRect(M, 13, CW, 26, 3, 3, 'F');
+  if (lg) { const lh = 17, lw = Math.min(58, lh * lg.w / lg.h); doc.addImage(lg.src, 'PNG', M + 5, 26 - (lw * lg.h / lg.w) / 2, lw, lw * lg.h / lg.w); }
+  else { police(SERIF, 'bold', 20, BR); T(nomE, M + 6, 28); }
+  police(SERIF, 'bold', 24, BR); doc.setCharSpace(1.6); T(genre, W - M - 5 - doc.getTextWidth(genre) - 1.6 * (genre.length - 1), 25.5); doc.setCharSpace(0);
+  police('helvetica', 'normal', 10, TX);
+  T('N° ' + o.numero, W - M - 5, 31, { align: 'right' });
+  T('Date : ' + frDate(dDoc), W - M - 5, 36, { align: 'right' });
+
+  // ---------- prestataire / client ----------
+  y = 43;
+  const bw = (CW - 3.5) / 2, bx2 = M + bw + 3.5;
+  const lP = [['', nomE, true], ...(E.adresse ? [['Adresse : ', lignesTexte(E.adresse).join(', ')]] : []),
+    ...(E.telephone ? [['Téléphone : ', E.telephone]] : []), ...(E.email ? [['Email : ', E.email]] : []),
+    ...(E.site ? [['', E.site]] : []), ...(E.siret ? [['SIRET : ', E.siret]] : [])];
+  const cl = o.client || {};
+  const lC = [['Nom : ', nomClient(cl), true], ...(cl.telephone ? [['Téléphone : ', cl.telephone]] : []),
+    ...(cl.email ? [['Email : ', cl.email]] : []), ...(cl.adresse ? [['Adresse : ', lignesTexte(cl.adresse).join(', ')]] : [])];
+  const lignesBloc = l => {
+    police('helvetica', 'normal', 10, TX);
+    return l.flatMap(([lab, val, gras]) => doc.splitTextToSize(tx(lab + val), bw - 12).map((t, i) => ({ t, lab: i === 0 ? lab : '', gras })));
+  };
+  const bP = lignesBloc(lP), bC = lignesBloc(lC);
+  const bh = Math.max(bP.length, bC.length) * 5.4 + 15;
+  doc.setDrawColor(...BORD); doc.setLineWidth(0.35);
+  doc.roundedRect(M, y, bw, bh, 3, 3); doc.roundedRect(bx2, y, bw, bh, 3, 3);
+  police('helvetica', 'bold', 7.5, BR2); espace('Prestataire', M + 4, y + 7); espace('Client', bx2 + 4, y + 7);
+  const ecrireBloc = (b, x) => b.forEach((l, i) => {
+    const yy = y + 13.5 + i * 5.4;
+    if (l.gras && l.lab) mixte([[l.lab, false], [l.t.slice(tx(l.lab).length), true]], x, yy);
+    else { police('helvetica', l.gras ? 'bold' : 'normal', 10, TX); T(l.t, x, yy); }
+  });
+  ecrireBloc(bP, M + 4); ecrireBloc(bC, bx2 + 4);
+  y += bh + 13;
+
+  // ---------- événement ----------
+  titre('Informations sur l’évènement');
+  const ev = o.evenement || {};
+  const horaires = ev.heureDebut || ev.heureFin ? `${(ev.heureDebut || '?').replace(':', 'h')} – ${(ev.heureFin || '?').replace(':', 'h')}` : '';
+  const items = [['Type d’évènement', ev.type], ['Lieu', ev.lieu], ['Date de l’évènement', frDate(ev.date)], ['Horaires', horaires],
+    ['Date de mise à disposition', frDT(ev.miseDispo)], ['Date de récupération', frDT(ev.recuperation)]];
+  for (let i = 0; i < items.length; i += 2) {
+    let h = 0;
+    [items[i], items[i + 1]].forEach((it, j) => {
+      const x = M + j * (bw + 3.5);
+      police('helvetica', 'normal', 7.5, GR); espace(it[0], x, y);
+      police('helvetica', 'normal', 10.5, TX);
+      const v = it[1] ? doc.splitTextToSize(tx(it[1]), bw - 4) : [];
+      if (v.length) doc.text(v, x, y + 5);
+      h = Math.max(h, 5 + Math.max(v.length, 1) * 4.6);
+    });
+    y += h + 2.5;
+  }
+  y += 6;
+
+  // ---------- prestations ----------
+  titre('Description de la prestation');
+  const lignes = lignesPDF(o);
+  const debutTable = y, pagesAvant = doc.getNumberOfPages();
+  const serre = lignes.length > 9, pad = serre ? 2.3 : 3.2;
+  doc.autoTable({
+    startY: y, margin: { left: M, right: M, top: 20, bottom: 16 },
+    head: [['Prestation', 'Tarif unitaire (€)']],
+    willDrawPage: h => { if (h.pageNumber > 1) fond(); },
+    body: lignes.map(l => [tx(l.t), tx(l.v)]),
+    theme: 'plain',
+    styles: { font: 'helvetica', fontSize: serre ? 9.5 : 10, textColor: TX, cellPadding: { top: pad, bottom: pad, left: 4, right: 4 }, lineColor: BORD, lineWidth: { bottom: 0.2 } },
+    headStyles: { fillColor: BR, textColor: 255, fontStyle: 'bold', lineWidth: 0 },
+    columnStyles: { 1: { halign: 'right', cellWidth: 55 } },
+    didParseCell: h => {
+      if (h.section === 'head' && h.column.index === 1) h.cell.styles.halign = 'right';
+      if (h.section !== 'body') return;
+      const l = lignes[h.row.index];
+      if (h.row.index % 2 === 1) h.cell.styles.fillColor = ALT;
+      if (l.sous) {
+        h.cell.styles.textColor = GR2;
+        if (h.column.index === 0) h.cell.styles.cellPadding = { top: pad, bottom: pad, left: 8, right: 4 };
+        if (h.column.index === 1) h.cell.styles.fontStyle = 'italic';
+      }
+    }
+  });
+  y = doc.lastAutoTable.finalY;
+  if (doc.getNumberOfPages() === pagesAvant) { doc.setDrawColor(...BORD); doc.setLineWidth(0.35); doc.rect(M, debutTable, CW, y - debutTable); }
+  y += 4;
+
+  // ---------- total ----------
+  place(22);
+  doc.setFillColor(...BR); doc.roundedRect(M, y, CW, 19, 3, 3, 'F');
+  police('helvetica', 'normal', 10.5, [255, 255, 255]); T('Total TTC', M + 5, y + 11);
+  police(SERIF, 'bold', 24, [255, 255, 255]); T(euro(c.total), W - M - 5, y + 12.3, { align: 'right' });
+  y += 25.5;
+  const tva = P.mentionTVA || 'TVA non applicable, art. 293 B du CGI';
+  const mTva = /^tva\b\s*:?\s*/i.exec(tva);
+  if (mTva) mixte([['TVA', true], [' : ' + tva.slice(mTva[0].length), false]], M + 1, y, 9.5);
+  else { police('helvetica', 'normal', 9.5, TX); T(tva, M + 1, y); }
+  y += 8;
+
   if (devis) {
-    if (o.notes) paragraphe('REMARQUES', o.notes);
-    // droit à l'image
-    const txtImg = `J’autorise ${E.nom || 'Memoria Events'} à utiliser certaines photos prises lors de l’événement pour sa communication (site internet, réseaux sociaux).`;
-    paragraphe('AUTORISATION DE DROIT À L’IMAGE', txtImg);
-    place(10);
-    doc.setDrawColor(...TX); doc.setLineWidth(0.3);
-    doc.rect(M, y - 3.3, 3.8, 3.8); police(9.5, false); T('Oui, j’autorise', M + 6, y);
-    doc.rect(M + 55, y - 3.3, 3.8, 3.8); T('Non, je n’autorise pas', M + 61, y);
-    y += 7;
-    // signatures
-    place(32);
-    const sw = (W - 2 * M - 8) / 2;
-    doc.setDrawColor(...BR); doc.roundedRect(M, y, sw, 28, 2, 2); doc.roundedRect(M + sw + 8, y, sw, 28, 2, 2);
-    police(8, true, GR); T('LE PRESTATAIRE', M + 4, y + 5.5); T('LE CLIENT', M + sw + 12, y + 5.5);
-    police(8, false, GR); T(E.nom || 'Memoria Events', M + 4, y + 10);
-    doc.text(doc.splitTextToSize(tx('Date, signature et mention « Bon pour accord »'), sw - 8), M + sw + 12, y + 10);
+    // ---------- page 2 ----------
+    nouvellePage();
+    titre('Validité du devis');
+    mixte([[`Le présent devis est valable ${P.validite} jours à compter de sa date d’émission, soit jusqu’au : `, false], [frDate(plusJours(dDoc, +P.validite || 30)), true], ['.', false]], M, y, 10);
+    y += 11;
+    if (o.notes) { titre('Remarques'); paragraphe(o.notes); y += 4; }
+
+    titre('Conditions de paiement');
+    const boite = (x, lab, montant, sous) => {
+      doc.setFillColor(...BE); doc.roundedRect(x, y, bw, 25, 3, 3, 'F');
+      police('helvetica', 'bold', 7.5, BR2); espace(lab, x + 4, y + 7);
+      police(SERIF, 'bold', 17, BR); T(montant, x + 4, y + 15);
+      police('helvetica', 'normal', 10, TX); T(sous, x + 4, y + 20.5);
+    };
+    boite(M, `Acompte de ${P.acompte} %`, euro(c.acompte), 'à la signature du devis');
+    boite(bx2, 'Solde', euro(c.solde), 'le jour de l’événement');
     y += 32;
+    paragraphe(`Acompte de ${P.acompte} % (${euro(c.acompte)}) à la signature du devis, par Wero, virement bancaire ou Paypal. Le devis ne sera considéré comme accepté et la réservation définitivement confirmée qu’à réception de l’acompte.`);
+    y += 1.5;
+    paragraphe(`Le solde de la prestation (${euro(c.solde)}) devra être réglé au plus tard le jour de l’événement, avant le début de la prestation. Le paiement pourra être effectué par espèces, virement bancaire, Wero ou PayPal. À défaut de réception du paiement dans ce délai, ${nomE} se réserve le droit de ne pas assurer la prestation.`);
+    y += 6;
+
+    titre('Autorisation du droit à l’image');
+    const caseTexte = s => {
+      police('helvetica', 'normal', 10, TX);
+      const l = doc.splitTextToSize(tx(s), CW - 6);
+      place(l.length * 5 + 3);
+      doc.setDrawColor(...TX); doc.setLineWidth(0.25); doc.rect(M + 0.5, y - 2.8, 2.9, 2.9);
+      doc.text(l, M + 5.5, y, { lineHeightFactor: 1.45 });
+      y += l.length * 5 + 2.5;
+    };
+    caseTexte(`J’autorise ${nomE} à utiliser des photographies de l’installation du photobooth réalisées lors de mon événement à des fins de communication (site internet, réseaux sociaux, supports promotionnels).`);
+    caseTexte(`Je n’autorise pas ${nomE} à utiliser des photographies de mon événement à des fins de communication.`);
+    y += 1;
+    paragraphe('Les photographies publiées respecteront la vie privée des participants. Les visages des enfants seront systématiquement masqués ou rendus non identifiables avant toute publication.');
+    y += 1;
+    paragraphe(`La signature du présent devis, accompagnée du versement de l’acompte, vaut acceptation des Conditions Générales de Prestation de ${nomE}, remises au Client.`);
+    y += 4;
+    place(40);
+    police('helvetica', 'bold', 10, TX); T('Date : ' + frDate(dDoc), M, y);
+    y += 6;
+    doc.setDrawColor(...BORD); doc.setLineWidth(0.35);
+    doc.roundedRect(M, y, bw, 25, 3, 3); doc.roundedRect(bx2, y, bw, 25, 3, 3);
+    police('helvetica', 'bold', 7.5, BR2); espace('Signature du client', M + 4, y + 7); espace('Signature du prestataire', bx2 + 4, y + 7);
   } else {
-    const m = [];
-    if (o.modePaiement) m.push('Mode de paiement : ' + o.modePaiement + '.');
-    if (P.iban) m.push('IBAN : ' + P.iban);
-    if (P.mentionTVA) m.push(P.mentionTVA + '.');
-    if (P.mentionsFacture) m.push(P.mentionsFacture);
-    if (m.length) paragraphe('INFORMATIONS', m.join('\n'));
-    if (o.notes) paragraphe('REMARQUES', o.notes);
+    // ---------- facture : paiements ----------
+    titre('Règlement');
+    const boite = (x, lab, montant, sous) => {
+      doc.setFillColor(...BE); doc.roundedRect(x, y, bw, 25, 3, 3, 'F');
+      police('helvetica', 'bold', 7.5, BR2); espace(lab, x + 4, y + 7);
+      police(SERIF, 'bold', 17, BR); T(montant, x + 4, y + 15);
+      police('helvetica', 'normal', 10, TX); T(sous, x + 4, y + 20.5);
+    };
+    place(32);
+    boite(M, `Acompte de ${P.acompte} %`, euro(o.acompte), o.acomptePaye ? 'réglé' + (o.acompteDate ? ' le ' + frDate(o.acompteDate) : '') : 'à régler');
+    boite(bx2, o.soldePaye ? 'Facture acquittée' : 'Reste à payer', euro(o.soldePaye ? o.total : resteFacture(o)),
+      o.soldePaye ? 'réglée' + (o.soldeDate ? ' le ' + frDate(o.soldeDate) : '') : 'le jour de l’événement');
+    y += 32;
+    const infos = [];
+    if (o.modePaiement) infos.push('Mode de paiement : ' + o.modePaiement + '.');
+    if (P.iban) infos.push('IBAN : ' + P.iban);
+    if (P.mentionsFacture) infos.push(P.mentionsFacture);
+    infos.forEach(s => paragraphe(s));
+    if (o.notes) { y += 3; titre('Remarques'); paragraphe(o.notes); }
   }
 
-  // pied de page
+  // ---------- pied de page ----------
   const n = doc.getNumberOfPages();
-  const pied = [E.nom, lignesTexte(E.adresse).join(', '), E.siret ? 'SIRET ' + E.siret : ''].filter(Boolean).join(' · ');
-  for (let i = 1; i <= n; i++) {
-    doc.setPage(i);
-    doc.setDrawColor(...BE); doc.setLineWidth(0.4); doc.line(M, 287, W - M, 287);
-    police(7.5, false, GR); T(pied, W / 2, 291, { align: 'center' });
-    if (n > 1) T(`${i} / ${n}`, W - M, 291, { align: 'right' });
+  if (n > 1) for (let i = 1; i <= n; i++) {
+    doc.setPage(i); police('helvetica', 'normal', 8, GR);
+    T(`${o.numero} · ${i} / ${n}`, W - M, H - 8, { align: 'right' });
   }
   return doc;
+}
+
+// lignes du tableau des prestations (pack + éléments inclus + options)
+const INCLUS_PDF = ['Photos numériques', 'Impression photos illimitées', 'GIF animés', 'Galerie en ligne', 'Accessoires', 'Cadre personnalisé'];
+function lignesPDF(o) {
+  const F = FORMULES[o.formule];
+  if (!F) return (o.lignes || []).map(l => ({ t: l.designation + (l.detail && !/^Inclus|^Option/.test(l.detail) ? ' (' + l.detail + ')' : ''), v: euro(l.montant) }));
+  const P = prix(), op = o.options || {}, L = [];
+  const nomPack = o.formule.charAt(0) + o.formule.slice(1).toLowerCase();
+  L.push({ t: `Pack ${nomPack} (${F.heures}h)`, v: euro(P[o.formule]) });
+  const inclus = [...INCLUS_PDF, ...F.plus.map(k => OPTIONS[k])];
+  const nbOptions = (+op.animateur ? 1 : 0) + Object.keys(OPTIONS).filter(k => op[k] && !F.plus.includes(k)).length + (+op.heuresSup > 0 ? 1 : 0) + ((+o.km || +o.supplementDeplacement) ? 1 : 0) + (+o.remise > 0 ? 1 : 0);
+  // beaucoup de lignes : les éléments inclus tiennent sur une seule ligne pour garder le devis sur 2 pages
+  if (inclus.length + nbOptions > 10) L.push({ t: inclus.join(', '), v: 'Inclus', sous: true });
+  else inclus.forEach(t => L.push({ t, v: 'Inclus', sous: true }));
+  if (+op.animateur) L.push({ t: `Animateur (${op.animateur}h)`, v: euro(P['anim' + op.animateur]) });
+  for (const k in OPTIONS) if (op[k] && !F.plus.includes(k)) L.push({ t: OPTIONS[k], v: euro(P[k]) });
+  if (+op.heuresSup > 0) L.push({ t: `Heure${op.heuresSup > 1 ? 's' : ''} supplémentaire${op.heuresSup > 1 ? 's' : ''} (${op.heuresSup} × ${euro(P.heureSup)})`, v: euro(op.heuresSup * P.heureSup) });
+  const km = +o.km || 0, sup = +o.supplementDeplacement || 0;
+  if (km > 0 || sup > 0) {
+    const m = fraisKm(km) + sup;
+    L.push({ t: 'Frais de déplacement' + (km ? ` (${String(km).replace('.', ',')} km aller)` : ''), v: m ? euro(m) : 'Offert' });
+  }
+  if (+o.remise > 0) L.push({ t: 'Remise' + (o.remiseMotif ? ' – ' + o.remiseMotif : ''), v: '- ' + euro(o.remise) });
+  return L;
 }
 
 function telWa(t) {
