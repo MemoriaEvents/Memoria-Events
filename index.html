@@ -70,6 +70,7 @@ main{padding:16px 16px calc(var(--nav) + var(--sab) + 90px);max-width:880px;marg
 .badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px;background:var(--sable);color:var(--brun)}
 .badge.Envoyé,.badge.Acompte{background:#F1E2CC;color:#8A5A2B}
 .badge.Signé,.badge.Payée{background:#E1E9D8;color:var(--ok)}
+.badge.Réalisé{background:#6B4F3A;color:#fff}
 .badge.Refusé{background:#F3DDD6;color:var(--alerte)}
 .vide{text-align:center;color:var(--doux);padding:30px 10px}
 .recherche{display:flex;gap:8px;margin-bottom:12px}
@@ -136,6 +137,7 @@ textarea{min-height:80px;resize:vertical}
 .cal-g button .pts{display:flex;gap:2px;height:6px;margin-top:2px}
 .cal-g button .pts i{width:6px;height:6px;border-radius:50%;background:var(--caramel)}
 .cal-g button .pts i.Signé{background:var(--ok)}
+.cal-g button .pts i.Réalisé{background:var(--brun)}
 .cal-g button .pts i.Brouillon{background:#CDBBA5}
 .cal-g button.sel .pts i{background:#fff}
 .annee{display:flex;align-items:center;gap:8px}
@@ -270,7 +272,9 @@ const OPTIONS = { livreOr: 'Livre d’or', cle: 'Clé USB', fond: 'Fond décorat
 // Frais de déplacement selon la distance ALLER (km max → prix)
 const PALIERS_KM = [[30, 0], [50, 30], [70, 55], [90, 80], [110, 100], [130, 120], [150, 140], [175, 165]];
 const AU_DELA_KM = 190;
-const STATUTS_DEVIS = ['Brouillon', 'Envoyé', 'Signé', 'Refusé'];
+const STATUTS_DEVIS = ['Brouillon', 'Envoyé', 'Signé', 'Réalisé', 'Refusé'];
+// un devis « Réalisé » reste un devis signé (événement terminé)
+const estSigne = d => d.statut === 'Signé' || d.statut === 'Réalisé';
 const TYPES_EVT = ['Mariage', 'Anniversaire', 'Baptême', 'Soirée d’entreprise', 'Gala', 'Bar/Bat Mitzvah', 'Fête privée', 'Autre'];
 const DEFAUT_PARAMS = {
   entreprise: { nom: 'Memoria Events', adresse: '', telephone: '', email: '', site: '', siret: '' },
@@ -465,7 +469,7 @@ function carburant(d) {
 function netPrestation(d) {
   const f = params().fiscal, total = calcul(d).total;
   const an = (d.evenement?.date || d.date || aujourdhui()).slice(0, 4);
-  const autres = S.devis.filter(x => x.id !== d.id && x.statut === 'Signé' && (x.evenement?.date || x.date || '').startsWith(an)).reduce((s, x) => s + (+x.total || 0), 0);
+  const autres = S.devis.filter(x => x.id !== d.id && estSigne(x) && (x.evenement?.date || x.date || '').startsWith(an)).reduce((s, x) => s + (+x.total || 0), 0);
   const caAn = autres + total;
   const imp = caAn ? arrondi(impotActivite(caAn) * total / caAn) : 0;
   const ch = arrondi(total * (+f.charges || 0) / 100), carb = carburant(d);
@@ -578,7 +582,7 @@ function vueAccueil() {
   }
   for (let i = (debut + nb) % 7; i && i < 7; i++) cases += '<div></div>';
   const moisCourant = auj.slice(0, 7);
-  const signesMois = S.devis.filter(d => d.statut === 'Signé' && (d.evenement?.date || '').startsWith(moisCourant)).reduce((s, d) => s + (+d.total || 0), 0);
+  const signesMois = S.devis.filter(d => estSigne(d) && (d.evenement?.date || '').startsWith(moisCourant)).reduce((s, d) => s + (+d.total || 0), 0);
   const attente = S.devis.filter(d => d.statut === 'Envoyé').length;
   const aEncaisser = S.factures.reduce((s, f) => s + resteFacture(f), 0);
   let liste, titre;
@@ -653,6 +657,8 @@ function vueDevis(id) {
   <button class="retour" data-act="retour" data-v="#devis">‹ Devis</button>
   <div class="entete"><h1>${esc(brouillon.numero)}</h1>
     <select data-k="statut" style="width:auto">${STATUTS_DEVIS.map(s => `<option ${s === brouillon.statut ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+  ${brouillon.statut === 'Signé' && brouillon.evenement?.date && brouillon.evenement.date <= aujourdhui() ? `<div class="reco" style="display:flex;align-items:center;gap:10px;justify-content:space-between"><span>L’événement est passé : tout s’est bien déroulé ?</span><button class="btn petit" data-act="realiser">✓ Marquer réalisé</button></div>` : ''}
+  ${brouillon.statut === 'Réalisé' ? `<div class="signe">✓ Événement réalisé${brouillon.realiseLe ? ' (finalisé le ' + frDate(brouillon.realiseLe) + ')' : ''}</div>` : ''}
   ${brouillon.signe ? `<div class="signe">✓ Devis signé importé le ${frDate(brouillon.signe.date)} · <a href="${esc(brouillon.signe.url)}" target="_blank" rel="noopener">Ouvrir</a></div>` : ''}
 
   <div class="carte">
@@ -891,7 +897,7 @@ function blocTVA(t, an) {
 
 function vueStats() {
   const an = anneeStats || +aujourdhui().slice(0, 4), A = String(an);
-  const signes = S.devis.filter(d => d.statut === 'Signé' && (d.evenement?.date || d.date || '').startsWith(A));
+  const signes = S.devis.filter(d => estSigne(d) && (d.evenement?.date || d.date || '').startsWith(A));
   const caSigne = arrondi(signes.reduce((s, d) => s + (+d.total || 0), 0));
   const paiements = S.factures.flatMap(paiementsFacture).filter(p => (p.date || '').startsWith(A));
   const caEncaisse = arrondi(paiements.reduce((s, p) => s + p.montant, 0));
@@ -907,7 +913,7 @@ function vueStats() {
   const tva = etatTVA(an, caEncaisse, reste);
   const nb = signes.length, panier = nb ? arrondi(caSigne / nb) : 0;
   const crees = S.devis.filter(d => (d.date || '').startsWith(A) && d.statut !== 'Brouillon');
-  const taux = crees.length ? Math.round(crees.filter(d => d.statut === 'Signé').length * 100 / crees.length) : null;
+  const taux = crees.length ? Math.round(crees.filter(estSigne).length * 100 / crees.length) : null;
 
   // par mois
   const mS = Array(12).fill(0), mE = Array(12).fill(0);
@@ -983,7 +989,7 @@ function vueStats() {
 
 // ---------- suivi des consommables (compteur de l'imprimante, relevé sur chaque événement) ----------
 function evenementsConso() {
-  return S.devis.filter(d => d.statut === 'Signé' && d.evenement?.date).sort((a, b) => a.evenement.date.localeCompare(b.evenement.date));
+  return S.devis.filter(d => estSigne(d) && d.evenement?.date).sort((a, b) => a.evenement.date.localeCompare(b.evenement.date));
 }
 function etatKit() {
   const C = params().conso, evs = evenementsConso();
@@ -1009,7 +1015,7 @@ function etatStocks() {
     if (k === 'kits') {
       S.devis.forEach(d => { if (d.conso?.kitNeuf && apresBase(d.conso.kitNeufLe || d.evenement?.date || '')) sorties++; });
     } else {
-      S.devis.filter(d => d.statut === 'Signé' && d.evenement?.date && utiliseOption(d, k)).forEach(d => {
+      S.devis.filter(d => estSigne(d) && d.evenement?.date && utiliseOption(d, k)).forEach(d => {
         if (d.evenement.date <= auj) { if (apresBase(d.evenement.date + 'T23:59')) sorties++; }
         else reserves++;
       });
@@ -1661,6 +1667,7 @@ const ACT = {
   supprimerDepense: () => { if (confirm('Supprimer définitivement cette dépense ?')) { effacer('depenses', brouillon.id); toast('Dépense supprimée'); aller('#depenses'); } },
   stockPlus: el => majStock(el.dataset.v, b => b.ts ? { ...b, qte: (+b.qte || 0) + 1 } : { qte: 1, ts: new Date().toISOString() }),
   stockMoins: el => { if (!(etatStocks()[el.dataset.v].stock > 0)) return; majStock(el.dataset.v, b => ({ ...b, qte: (+b.qte || 0) - 1 })); },
+  realiser: () => { brouillon.statut = 'Réalisé'; brouillon.realiseLe = aujourdhui(); if (validerDevis()) { toast('Événement finalisé ✓'); rendre(); } },
   annee: el => { anneeStats = (anneeStats || +aujourdhui().slice(0, 4)) + (+el.dataset.v); rendre(); },
   sauvegarde: () => telecharger(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }), `memoria-sauvegarde-${aujourdhui()}.json`)
 };
