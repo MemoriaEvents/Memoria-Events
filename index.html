@@ -965,17 +965,16 @@ function blocStocks() {
     return `<div class="item stock ${etat}">
       <div class="gauche"><div class="t">${x.nom}</div>
         <div class="s">Objectif ${x.objectif} · alerte à ${x.seuil}${x.reserves ? ` · ${x.reserves} réservé${x.reserves > 1 ? 's' : ''} pour les événements à venir` : ''}</div>
-        ${!x.inventaire ? '<div class="s"><b>Fais ton inventaire pour démarrer</b></div>' :
+        ${!x.inventaire ? '<div class="s"><b>Indique ton stock actuel avec le bouton +</b></div>' :
           x.alerte ? `<div class="msg">⚠️ Stock bas : commande ${x.commander || 1} pour revenir à ${x.objectif}</div>` :
           x.alerteApres ? `<div class="msg">⚠️ Il n’en restera que ${Math.max(0, x.apres)} après les événements à venir : commande ${x.commander}</div>` :
           '<div class="msg">✓ Stock suffisant</div>'}
       </div>
-      <div class="st-d"><b>${x.inventaire ? x.stock : '—'}</b>
-        <div class="pas"><button data-act="stockMoins" data-v="${k}" aria-label="Retirer un">−</button><button data-act="stockPlus" data-v="${k}" aria-label="Ajouter">+</button></div>
-        <button class="lien" data-act="inventaire" data-v="${k}">Inventaire</button></div>
+      <div class="st-d"><b>${x.inventaire ? x.stock : 0}</b>
+        <div class="pas"><button data-act="stockMoins" data-v="${k}" aria-label="Retirer un">−</button><button data-act="stockPlus" data-v="${k}" aria-label="Ajouter">+</button></div></div>
     </div>`;
   }).join('')}</div>
-  <p class="aide">Les livres d’or et clés USB se déduisent tout seuls après chaque événement signé qui les inclut, et un kit papier chaque fois que tu coches « Kit neuf ». Le bouton + sert quand tu reçois une commande ; « Inventaire » quand tu recomptes ton stock.</p>`;
+  <p class="aide">Les livres d’or et clés USB se déduisent tout seuls après chaque événement signé qui les inclut, et un kit papier chaque fois que tu coches « Kit neuf ». Utilise + et − pour ajuster ton stock (commande reçue, article abîmé, recomptage…).</p>`;
 }
 function majStock(k, f) {
   const p = clone(S.params || {}); p.stock = p.stock || {};
@@ -1596,9 +1595,8 @@ const ACT = {
   justificatif: () => $('#justif').click(),
   sauverDepense: () => { if (validerDepense()) { toast('Dépense enregistrée'); aller('#depenses'); } },
   supprimerDepense: () => { if (confirm('Supprimer définitivement cette dépense ?')) { effacer('depenses', brouillon.id); toast('Dépense supprimée'); aller('#depenses'); } },
-  stockPlus: el => majStock(el.dataset.v, b => { if (!b.ts) { const n = prompt(`Combien de ${ARTICLES[el.dataset.v].toLowerCase()} as-tu actuellement ?`); if (n === null || n === '' || isNaN(+n)) return b; return { qte: +n, ts: new Date().toISOString() }; } return { ...b, qte: (+b.qte || 0) + 1 }; }),
-  stockMoins: el => majStock(el.dataset.v, b => b.ts ? { ...b, qte: (+b.qte || 0) - 1 } : b),
-  inventaire: el => { const n = prompt(`Combien de ${ARTICLES[el.dataset.v].toLowerCase()} as-tu actuellement ?`); if (n === null || n === '' || isNaN(+n)) return; majStock(el.dataset.v, () => ({ qte: +n, ts: new Date().toISOString() })); },
+  stockPlus: el => majStock(el.dataset.v, b => b.ts ? { ...b, qte: (+b.qte || 0) + 1 } : { qte: 1, ts: new Date().toISOString() }),
+  stockMoins: el => { if (!(etatStocks()[el.dataset.v].stock > 0)) return; majStock(el.dataset.v, b => ({ ...b, qte: (+b.qte || 0) - 1 })); },
   annee: el => { anneeStats = (anneeStats || +aujourdhui().slice(0, 4)) + (+el.dataset.v); rendre(); },
   sauvegarde: () => telecharger(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }), `memoria-sauvegarde-${aujourdhui()}.json`)
 };
