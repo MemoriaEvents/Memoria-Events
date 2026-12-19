@@ -205,6 +205,14 @@ textarea{min-height:80px;resize:vertical}
 .st-d{display:flex;flex-direction:column;align-items:center;gap:4px}
 .st-d>b{font-family:"Cormorant Garamond",serif;font-size:30px;line-height:1;color:var(--brun-f)}
 .lien{border:0;background:none;color:var(--brun);font-size:12.5px;text-decoration:underline;padding:2px}
+.tva-j{position:relative;height:12px;background:var(--sable);border-radius:6px;margin:10px 0 6px;overflow:visible}
+.tva-j i{position:absolute;top:0;bottom:0;left:0;border-radius:6px}
+.tva-j .ca{background:var(--ok)} .tva-j .pr{background:repeating-linear-gradient(45deg,#C9B79F 0 4px,transparent 4px 8px);border-radius:0 6px 6px 0}
+.tva.orange .tva-j .ca{background:#C98A3D} .tva.rouge .tva-j .ca{background:var(--alerte)}
+.tva-j em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--brun-f)}
+.tva-j em.maj{background:var(--alerte)}
+.tva-l{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--doux);flex-wrap:wrap}
+.tva.vert .badge{background:#E1E9D8;color:var(--ok)} .tva.orange .badge{background:#F1E2CC;color:#8A5A2B} .tva.rouge .badge{background:#F3DDD6;color:var(--alerte)}
 #toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(var(--nav) + var(--sab) + 20px);z-index:100;background:var(--brun-f);color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
 #toast.vu{opacity:1;transform:translateX(-50%)}
 .connexion{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
@@ -828,6 +836,33 @@ function paiementsFacture(f) {
   if (f.soldePaye) p.push({ date: f.soldeDate || f.date, montant: arrondi((+f.total || 0) - (+f.acompte || 0)) });
   return p;
 }
+// Franchise en base de TVA — prestations de services (seuils 2026, à vérifier chaque année)
+const TVA_SEUIL = 37500, TVA_MAJORE = 41250;
+function caEncaisseAnnee(an) {
+  return arrondi(S.factures.flatMap(paiementsFacture).filter(p => (p.date || '').startsWith(String(an))).reduce((s, p) => s + p.montant, 0));
+}
+function etatTVA(an, ca, reste) {
+  const prec = caEncaisseAnnee(an - 1), proj = arrondi(ca + reste);
+  let niveau, titre, texte;
+  if (ca > TVA_MAJORE) { niveau = 'rouge'; titre = 'Seuil majoré dépassé'; texte = `Tu as dépassé ${euro(TVA_MAJORE).replace(',00', '')} : la TVA est due dès le jour du dépassement. Contacte vite ton service des impôts ou un comptable.`; }
+  else if (ca > TVA_SEUIL) { niveau = 'orange'; titre = 'Seuil de base dépassé'; texte = `Tu restes en franchise cette année tant que tu ne dépasses pas ${euro(TVA_MAJORE).replace(',00', '')}. La TVA devrait s’appliquer à partir du 1er janvier ${an + 1}.`; }
+  else if (ca > TVA_SEUIL * 0.8 || proj > TVA_SEUIL) { niveau = 'orange'; titre = 'Bientôt au seuil'; texte = `Il te reste ${euro(TVA_SEUIL - ca)} avant le seuil de ${euro(TVA_SEUIL).replace(',00', '')}.` + (proj > TVA_SEUIL ? ` Avec les devis signés pas encore encaissés (${euro(reste)}), tu le dépasserais.` : ''); }
+  else { niveau = 'vert'; titre = 'Franchise de TVA'; texte = `Tu n’as pas de TVA à facturer. Il te reste ${euro(TVA_SEUIL - ca)} avant le seuil de ${euro(TVA_SEUIL).replace(',00', '')}.`; }
+  if (prec > TVA_SEUIL && ca <= TVA_MAJORE) texte += ` Attention : en ${an - 1}, ton chiffre d’affaires (${euro(prec)}) a dépassé ${euro(TVA_SEUIL).replace(',00', '')}, vérifie ta situation avec les impôts.`;
+  return { ca, proj, reste, niveau, titre, texte };
+}
+function blocTVA(t, an) {
+  const max = TVA_MAJORE * 1.08, pc = v => Math.min(100, v / max * 100);
+  return `<div class="carte tva ${t.niveau}">
+    <div class="entete" style="margin:0 0 6px"><h2 style="margin:0">TVA</h2><span class="badge">${t.titre}</span></div>
+    <div class="tva-j"><i class="ca" style="width:${pc(t.ca)}%"></i><i class="pr" style="left:${pc(t.ca)}%;width:${Math.max(0, pc(t.proj) - pc(t.ca))}%"></i>
+      <em style="left:${pc(TVA_SEUIL)}%"></em><em class="maj" style="left:${pc(TVA_MAJORE)}%"></em></div>
+    <div class="tva-l"><span>Cumul ${an} : <b>${euro(t.ca)}</b></span><span>Seuil ${euro(TVA_SEUIL).replace(',00', '')} · majoré ${euro(TVA_MAJORE).replace(',00', '')}</span></div>
+    <p class="aide" style="margin:8px 0 0;color:var(--texte)">${t.texte}</p>
+    <p class="aide" style="margin:6px 0 0">Calculé sur le chiffre d’affaires encaissé (seuils 2026 pour les prestations de services). En cas de doute, vérifie auprès de ton service des impôts.</p>
+  </div>`;
+}
+
 function vueStats() {
   const an = anneeStats || +aujourdhui().slice(0, 4), A = String(an);
   const signes = S.devis.filter(d => d.statut === 'Signé' && (d.evenement?.date || d.date || '').startsWith(A));
@@ -843,6 +878,7 @@ function vueStats() {
     const f = S.factures.find(x => x.devisId === d.id);
     return s + Math.max(0, (+d.total || 0) - (f ? paiementsFacture(f).reduce((t, p) => t + p.montant, 0) : 0));
   }, 0));
+  const tva = etatTVA(an, caEncaisse, reste);
   const nb = signes.length, panier = nb ? arrondi(caSigne / nb) : 0;
   const crees = S.devis.filter(d => (d.date || '').startsWith(A) && d.statut !== 'Brouillon');
   const taux = crees.length ? Math.round(crees.filter(d => d.statut === 'Signé').length * 100 / crees.length) : null;
@@ -890,6 +926,7 @@ function vueStats() {
       <div class="net"><span>Bénéfice net</span><b>${euro(benefNet)}</b></div>
     </div>
   </div>
+  ${blocTVA(tva, an)}
   <div class="actions" style="margin-bottom:12px"><a class="btn sec" href="#depenses">Voir les dépenses</a><button class="btn" data-act="nouvelleDepense">＋ Dépense</button></div>
   <div class="stats" style="grid-template-columns:repeat(2,1fr)">
     <div class="stat"><b>${euro(caSigne)}</b><span>CA signé (événements ${an})</span></div>
