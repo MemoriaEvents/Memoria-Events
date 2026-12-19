@@ -164,7 +164,8 @@ textarea{min-height:80px;resize:vertical}
 .hb-f{height:8px;background:var(--sable);border-radius:4px;overflow:hidden}
 .hb-f i{display:block;height:100%;background:var(--brun);border-radius:4px}
 .hb small{font-size:12px;color:var(--doux)}
-@media(max-width:899px){#nav a{font-size:10px;letter-spacing:-.1px}#nav a svg{width:22px;height:22px}}
+@media(max-width:899px){#nav{padding-left:2px;padding-right:2px}#nav a{font-size:9.5px;letter-spacing:-.2px;min-width:0}#nav a svg{width:21px;height:21px}}
+@media(max-width:400px){#nav a{font-size:8.8px;letter-spacing:-.3px}}
 /* agenda quadrillé */
 .cal-g{gap:0}
 .cal-g>div:not(.js),.cal-g>button{border-right:1px solid var(--ligne);border-bottom:1px solid var(--ligne);border-radius:0;aspect-ratio:auto;min-height:52px}
@@ -182,6 +183,21 @@ textarea{min-height:80px;resize:vertical}
 .cal-g>button.sel{background:var(--brun);color:#fff}
 .cal-g>button .pts{margin-top:auto;padding-left:1px}
 .cal-g>div:not(.js){background:#FAF6F0}
+.jauge{position:relative;height:10px;background:rgba(255,255,255,.12);border-radius:5px;margin:8px 0 6px}
+.jauge i{display:block;height:100%;border-radius:5px}
+.jauge em{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;opacity:.6}
+.reco{background:#E1E9D8;color:#3F5A33;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14.5px}
+.reco.alerte{background:#F3DDD6;color:var(--alerte)}
+.releve{flex-direction:column;align-items:stretch;gap:10px}
+.r-h{display:flex;align-items:center;gap:12px}
+.r-c{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.r-c label span{display:block;font-size:12px;color:var(--doux);margin-bottom:3px}
+.r-c input[type=number]{padding:9px 10px}
+.r-c .kit{display:flex;flex-direction:column;align-items:center;gap:4px;padding-bottom:6px}
+.r-c .kit span{margin:0}
+.r-c .kit input{width:24px;height:24px;padding:0;border-radius:7px;position:relative}
+.r-c .kit input:checked{background:var(--brun);border-color:var(--brun)}
+.r-c .kit input:checked::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 #toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(var(--nav) + var(--sab) + 20px);z-index:100;background:var(--brun-f);color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
 #toast.vu{opacity:1;transform:translateX(-50%)}
 .connexion{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
@@ -210,6 +226,7 @@ body.sans-nav{padding-left:0}
   <a href="#devis" data-v="devis"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Devis</a>
   <a href="#factures" data-v="factures"><svg viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Factures</a>
   <a href="#depenses" data-v="depenses"><svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18v3"/><rect x="3" y="7.5" width="18" height="12" rx="2.5"/><path d="M16.5 13.5h1.5"/></svg>Dépenses</a>
+  <a href="#conso" data-v="conso"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="8" rx="1.5"/><path d="M3 11h18v6H3zM7 17v4h10v-4"/></svg>Conso</a>
   <a href="#stats" data-v="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</a>
   <a href="#reglages" data-v="reglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</a>
 </nav>
@@ -244,6 +261,7 @@ const DEFAUT_PARAMS = {
   entreprise: { nom: 'Memoria Events', adresse: '', telephone: '', email: '', site: '', siret: '' },
   prix: { ESSENTIEL: 350, PREMIUM: 520, LUXE: 690, anim4: 80, anim6: 120, anim8: 160, livreOr: 70, cle: 30, fond: 60, heureSup: 50 },
   acompte: 30, validite: 30,
+  conso: { capacite: 700, seuil: 350, prixKit: 0 },
   fiscal: { charges: 21.2, abattement: 50, parts: 2.5, autresRevenus: 0, coutKm: 0.3, allersRetours: 1 },
   mentionTVA: '', iban: '', mentionsFacture: '',
   msgDevis: 'Bonjour {prenom},\n\nVeuillez trouver ci-joint votre devis {numero} pour votre événement du {date}, d’un montant de {total} TTC.\n\nPour confirmer votre réservation, il vous suffit de me renvoyer le devis signé accompagné de l’acompte.\n\nJe reste à votre disposition pour toute question.\n\nBelle journée,\nMemoria Events',
@@ -438,6 +456,7 @@ function rendre() {
   else if (v === 'client' && id) app.innerHTML = vueClient(id);
   else if (v === 'clients') app.innerHTML = vueListeClients();
   else if (v === 'stats') app.innerHTML = vueStats();
+  else if (v === 'conso') app.innerHTML = vueConso();
   else if (v === 'depenses') app.innerHTML = vueListeDepenses();
   else if (v === 'depense' && id) app.innerHTML = vueDepense(id);
   else if (v === 'reglages') app.innerHTML = vueReglages();
@@ -888,6 +907,91 @@ function vueStats() {
     ${Object.entries(parType).sort((a, b) => b[1] - a[1]).map(([t, n]) => ligneBarre(t, n, n / nb * 100)).join('')}</div>` : ''}`;
 }
 
+// ---------- suivi des consommables (compteur de l'imprimante, relevé sur chaque événement) ----------
+function evenementsConso() {
+  return S.devis.filter(d => d.statut === 'Signé' && d.evenement?.date).sort((a, b) => a.evenement.date.localeCompare(b.evenement.date));
+}
+function etatKit() {
+  const C = params().conso, evs = evenementsConso();
+  let restant = null, dernier = null;
+  evs.forEach(d => {
+    const c = d.conso || {};
+    if (c.fin !== '' && c.fin != null) { restant = +c.fin; dernier = d; }
+    else if (c.kitNeuf) { restant = +C.capacite; dernier = d; }
+  });
+  const faits = evs.filter(d => d.conso && d.conso.debut !== '' && d.conso.debut != null && d.conso.fin !== '' && d.conso.fin != null && +d.conso.debut >= +d.conso.fin);
+  const moyenne = faits.length ? Math.round(faits.reduce((s, d) => s + (+d.conso.debut - +d.conso.fin), 0) / faits.length) : null;
+  return { restant, dernier, moyenne, faits };
+}
+function vueConso() {
+  const C = params().conso, auj = aujourdhui(), k = etatKit(), evs = evenementsConso();
+  const prochain = evs.find(d => d.evenement.date >= auj && !(d.conso && d.conso.fin !== '' && d.conso.fin != null));
+  const changer = k.restant !== null && k.restant < +C.seuil;
+  const pct = k.restant === null ? 0 : Math.max(0, Math.min(100, k.restant / C.capacite * 100));
+  const an = auj.slice(0, 4);
+  const imprAn = k.faits.filter(d => d.evenement.date.startsWith(an)).reduce((s, d) => s + (+d.conso.debut - +d.conso.fin), 0);
+  const kitsAn = evs.filter(d => d.conso?.kitNeuf && d.evenement.date.startsWith(an)).length;
+  // liste : événements passés + le prochain
+  const liste = evs.filter(d => d.evenement.date <= auj || d === prochain).reverse();
+  return `
+  <div class="entete"><h1>Consommables</h1></div>
+  <div class="carte ca-carte">
+    <span>Kit en cours</span>
+    ${k.restant === null ? `<b style="font-size:26px">À démarrer</b><small>Saisis le compteur de début et de fin après ton premier événement (ou coche « Kit neuf »).</small>` : `
+    <b>${k.restant} <span style="font-size:20px;opacity:.7">/ ${C.capacite} tirages</span></b>
+    <div class="jauge"><i style="width:${pct}%;background:${changer ? '#D4A28C' : '#E9DCC9'}"></i><em style="left:${C.seuil / C.capacite * 100}%"></em></div>
+    <small>Seuil de changement : ${C.seuil} tirages restants</small>`}
+  </div>
+  ${k.restant !== null ? `<div class="reco ${changer ? 'alerte' : ''}">${changer ? `⚠️ <b>Mets un kit neuf</b> avant ${prochain ? 'le prochain événement (' + frDate(prochain.evenement.date) + ' · ' + esc(nomClient(prochain.client)) + ')' : 'ton prochain événement'} : il reste moins de ${C.seuil} tirages.` : `✓ <b>Kit actuel suffisant</b> pour ${prochain ? 'le prochain événement (' + frDate(prochain.evenement.date) + ' · ' + esc(nomClient(prochain.client)) + ')' : 'ton prochain événement'}.`}</div>` : ''}
+  <div class="stats">
+    <div class="stat"><b>${k.moyenne ?? '—'}</b><span>Tirages moyens / événement</span></div>
+    <div class="stat"><b>${imprAn}</b><span>Imprimés en ${an}</span></div>
+    <div class="stat"><b>${kitsAn}</b><span>Kits neufs en ${an}</span></div>
+  </div>
+  <h2>Relevés par événement</h2>
+  <p class="aide" style="margin:-4px 0 10px">Note le nombre de tirages restants affiché par l’imprimante au début et à la fin de chaque événement.</p>
+  <div class="liste">${liste.map(d => {
+    const c = d.conso || {}, impr = c.debut !== '' && c.debut != null && c.fin !== '' && c.fin != null ? +c.debut - +c.fin : null;
+    const futur = d.evenement.date > auj, F = FORMULES[d.formule] || { plus: [] }, op = d.options || {};
+    const fournis = [(op.livreOr || F.plus.includes('livreOr')) && 'Livre d’or', (op.cle || F.plus.includes('cle')) && 'Clé USB'].filter(Boolean);
+    const recoL = c.fin !== '' && c.fin != null ? (+c.fin < +params().conso.seuil ? '<span class="badge Refusé">🔄 Mettre un kit neuf</span>' : '<span class="badge Signé">✓ Conserver ce kit</span>') : '';
+    return `<div class="item releve">
+      <div class="r-h"><div class="date-pastille"><b>${+d.evenement.date.slice(8, 10)}</b><small>${MOIS_C[+d.evenement.date.slice(5, 7) - 1]}</small></div>
+        <div class="gauche"><div class="t">${esc(nomClient(d.client) || 'Sans nom')}</div><div class="s">${esc([d.formule, d.evenement.type].filter(Boolean).join(' · '))}${futur ? ' · à venir' : ''}</div>${fournis.length ? `<div class="s">Fournis : ${fournis.join(', ')}</div>` : ''}</div>
+        <div class="droite">${impr !== null ? `${impr}<br><small style="font-weight:400;color:var(--doux)">tirages</small>` : ''}</div></div>
+      <div class="r-c">
+        <label><span>Début</span><input type="number" inputmode="numeric" min="0" data-releve="${d.id}" data-champ="debut" value="${esc(c.debut ?? '')}" placeholder="${esc(debutSuggere(d))}"></label>
+        <label><span>Fin</span><input type="number" inputmode="numeric" min="0" data-releve="${d.id}" data-champ="fin" value="${esc(c.fin ?? '')}"></label>
+        <label class="kit"><input type="checkbox" data-releve="${d.id}" data-champ="kitNeuf" ${c.kitNeuf ? 'checked' : ''}><span>Kit neuf</span></label>
+      </div>${recoL ? `<div>${recoL}</div>` : ''}</div>`;
+  }).join('') || '<div class="vide">Les événements signés apparaîtront ici.</div>'}</div>`;
+}
+function debutSuggere(d) {
+  const C = params().conso, evs = evenementsConso(), i = evs.indexOf(d);
+  if (d.conso?.kitNeuf) return C.capacite;
+  for (let j = i - 1; j >= 0; j--) { const c = evs[j].conso || {}; if (c.fin !== '' && c.fin != null) return c.fin; }
+  return '';
+}
+function surReleve(el) {
+  const d = S.devis.find(x => x.id === el.dataset.releve); if (!d) return;
+  d.conso = d.conso || {};
+  const ch = el.dataset.champ, C = params().conso;
+  if (ch === 'kitNeuf') {
+    d.conso.kitNeuf = el.checked;
+    if (el.checked) {
+      d.conso.debut = +C.capacite;
+      if (+C.prixKit > 0 && confirm(`Ajouter l’achat du kit (${euro(C.prixKit)}) dans les dépenses ?`)) {
+        enregistrer('depenses', { id: uid(), date: d.evenement.date <= aujourdhui() ? d.evenement.date : aujourdhui(), libelle: `Kit papier ${C.capacite} tirages`, categorie: CATEGORIES[0], montant: +C.prixKit, note: 'Ajouté depuis le suivi des consommables', justificatif: null });
+      }
+    }
+  } else {
+    d.conso[ch] = el.value === '' ? '' : +el.value;
+    if (ch === 'fin' && (d.conso.debut === '' || d.conso.debut == null)) { const s = debutSuggere(d); if (s !== '') d.conso.debut = +s; }
+  }
+  enregistrer('devis', d);
+  rendre();
+}
+
 // ---------- dépenses ----------
 const CATEGORIES = ['Consommables (papier, encre…)', 'Déplacements (essence, péage…)', 'Matériel', 'Accessoires & décoration', 'Publicité & communication', 'Abonnements & logiciels', 'Assurance & banque', 'Autre'];
 const depensesAnnee = an => (S.depenses || []).filter(x => (x.date || '').startsWith(String(an)));
@@ -977,6 +1081,10 @@ function vueReglages() {
     ${champ('mentionTVA', 'Mention TVA (ex. : TVA non applicable, art. 293 B du CGI)')}
     ${champ('iban', 'IBAN (affiché sur les factures)')}
     ${champ('mentionsFacture', 'Autres mentions sur les factures', 'textarea')}</div>
+  <div class="carte"><h2 style="margin-top:0">Consommables</h2>
+    <div class="grille">${champ('conso.capacite', 'Tirages par kit', 'number')}${champ('conso.seuil', 'Changer le kit sous (tirages)', 'number')}
+    ${champ('conso.prixKit', 'Prix d’un kit (€, facultatif)', 'number', 'large')}</div>
+    <p class="aide" style="margin-top:0">Avec un prix, cocher « Kit neuf » te propose d’ajouter l’achat dans les dépenses.</p></div>
   <div class="carte"><h2 style="margin-top:0">Calcul du bénéfice net</h2>
     <p class="aide" style="margin:-4px 0 12px">Sert à estimer ce qui te reste sur chaque devis et dans Stats. Ce sont des estimations, pas un calcul officiel.</p>
     <div class="grille">
@@ -1410,6 +1518,8 @@ const ACT = {
     ['acompte', 'validite'].forEach(k => brouillon[k] = +brouillon[k] || DEFAUT_PARAMS[k]);
     Object.keys(brouillon.prix).forEach(k => brouillon.prix[k] = +brouillon.prix[k] || 0);
     Object.keys(brouillon.fiscal).forEach(k => brouillon.fiscal[k] = +brouillon.fiscal[k] || 0);
+    Object.keys(brouillon.conso).forEach(k => brouillon.conso[k] = +brouillon.conso[k] || 0);
+    if (!brouillon.conso.capacite) brouillon.conso.capacite = 700;
     if (!brouillon.fiscal.parts) brouillon.fiscal.parts = 1;
     if (!brouillon.fiscal.allersRetours) brouillon.fiscal.allersRetours = 1;
     enregistrerParams(clone(brouillon)); toast('Réglages enregistrés');
@@ -1430,6 +1540,7 @@ document.addEventListener('click', ev => {
 });
 function surSaisie(ev) {
   const el = ev.target;
+  if (el.dataset.releve) { if (ev.type === 'change') surReleve(el); return; }
   if (el.dataset.filtre) {
     if (el.dataset.filtre === 'rechDevis') rechDevis = el.value; else rechClients = el.value;
     const pos = el.selectionStart; rendre();
