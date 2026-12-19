@@ -147,7 +147,11 @@ textarea{min-height:80px;resize:vertical}
 .ca-carte small{font-size:12px;opacity:.7}
 .legende{display:flex;gap:14px;font-size:12px;color:var(--doux);margin-bottom:10px;flex-wrap:wrap}
 .legende i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.bs{background:var(--caramel)} .be{background:var(--brun)}
+.bs{background:var(--caramel)} .be{background:var(--brun)} .bd{background:#D4A28C}
+.mois-b i{width:30%!important}
+.benef{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15)}
+.benef span{display:block;font-size:12px;opacity:.75}
+.benef b{font-family:"Cormorant Garamond",serif;font-size:24px;color:#fff;display:block;margin:0}
 .mois-g{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end}
 .mois-col{display:flex;flex-direction:column;align-items:center;gap:4px}
 .mois-col span{font-size:11px;color:var(--doux)}
@@ -191,6 +195,7 @@ body.sans-nav{padding-left:0}
 </nav>
 <div id="toast"></div>
 <input type="file" id="fichier" accept="application/pdf,image/*" hidden>
+<input type="file" id="justif" accept="image/*,application/pdf" hidden>
 
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
@@ -259,7 +264,8 @@ function ecrire(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catc
 
 // ---------- données ----------
 let CFG = lire('memoria_cfg', null);
-let S = lire('memoria_data', { clients: [], devis: [], factures: [], params: {} });
+let S = lire('memoria_data', { clients: [], devis: [], factures: [], depenses: [], params: {} });
+S.depenses = S.depenses || [];
 let FILE = lire('memoria_file', []);
 function garder() { ecrire('memoria_data', S); ecrire('memoria_file', FILE); }
 const params = () => fusion(DEFAUT_PARAMS, S.params);
@@ -274,7 +280,7 @@ async function api(action, d) {
   });
   let x;
   try { x = await r.json(); } catch (e) { throw new Error('Réponse illisible du classeur : vérifie l’URL et le déploiement.'); }
-  if (!x.ok) throw new Error(x.e || 'Erreur');
+  if (!x.ok) { const er = new Error(x.e || 'Erreur'); er.serveur = true; throw er; }
   return x.r;
 }
 
@@ -290,10 +296,19 @@ async function synchroniser(complet) {
   if (syncEnCours) return;
   syncEnCours = true; etatSync('sync');
   try {
-    while (FILE.length) { await api(FILE[0].action, FILE[0].d); FILE.shift(); garder(); }
+    // une opération refusée par le classeur ne bloque pas les suivantes : elle est gardée pour plus tard
+    const refusees = []; let refus = '';
+    try {
+      while (FILE.length) {
+        try { await api(FILE[0].action, FILE[0].d); FILE.shift(); }
+        catch (e) { if (!e.serveur || e.message === 'CLE') throw e; refusees.push(FILE.shift()); refus = e.message; }
+        garder();
+      }
+    } finally { FILE = refusees.concat(FILE); garder(); }
+    if (refus) toast(/Type inconnu/.test(refus) ? 'Mets à jour le script du classeur pour enregistrer les dépenses.' : 'Le classeur a refusé une modification : ' + refus);
     if (complet) {
       const t = await api('tout');
-      S = { clients: t.clients || [], devis: t.devis || [], factures: t.factures || [], params: t.params || {} };
+      S = { clients: t.clients || [], devis: t.devis || [], factures: t.factures || [], depenses: t.depenses || S.depenses || [], params: t.params || {} };
       garder();
       if (!brouillon) rendre();
     }
@@ -356,7 +371,7 @@ function rendre() {
   if (!CFG) return vueConnexion();
   document.body.classList.remove('sans-nav');
   const [v, id] = (location.hash.slice(1) || 'accueil').split('/');
-  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('actif', a.dataset.v === v || (a.dataset.v === 'devis' && v === 'devis') || (a.dataset.v === 'factures' && v === 'facture') || (a.dataset.v === 'clients' && v === 'client')));
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('actif', a.dataset.v === v || (a.dataset.v === 'devis' && v === 'devis') || (a.dataset.v === 'factures' && v === 'facture') || (a.dataset.v === 'clients' && v === 'client') || (a.dataset.v === 'stats' && (v === 'depenses' || v === 'depense'))));
   brouillon = null; typeBrouillon = null;
   const app = $('#app');
   if (v === 'devis' && id) app.innerHTML = vueDevis(id);
@@ -366,6 +381,8 @@ function rendre() {
   else if (v === 'client' && id) app.innerHTML = vueClient(id);
   else if (v === 'clients') app.innerHTML = vueListeClients();
   else if (v === 'stats') app.innerHTML = vueStats();
+  else if (v === 'depenses') app.innerHTML = vueListeDepenses();
+  else if (v === 'depense' && id) app.innerHTML = vueDepense(id);
   else if (v === 'reglages') app.innerHTML = vueReglages();
   else app.innerHTML = vueAccueil();
   if (typeBrouillon === 'devis') majDevis();
@@ -403,10 +420,10 @@ function vueConnexion() {
       const localPlein = S.clients.length || S.devis.length || S.factures.length;
       if (vide && localPlein) {
         // première connexion après le mode essai : on envoie les données de l'appareil vers le classeur
-        ['clients', 'devis', 'factures'].forEach(type => S[type].forEach(obj => FILE.push({ action: 'enregistrer', d: { type, obj } })));
+        ['clients', 'devis', 'factures', 'depenses'].forEach(type => (S[type] || []).forEach(obj => FILE.push({ action: 'enregistrer', d: { type, obj } })));
         if (S.params && Object.keys(S.params).length) FILE.push({ action: 'params', d: { params: S.params } });
       } else {
-        S = { clients: t.clients || [], devis: t.devis || [], factures: t.factures || [], params: t.params || {} };
+        S = { clients: t.clients || [], devis: t.devis || [], factures: t.factures || [], depenses: t.depenses || [], params: t.params || {} };
         FILE = [];
       }
       ecrire('memoria_cfg', CFG); garder();
@@ -723,6 +740,9 @@ function vueStats() {
   const caSigne = arrondi(signes.reduce((s, d) => s + (+d.total || 0), 0));
   const paiements = S.factures.flatMap(paiementsFacture).filter(p => (p.date || '').startsWith(A));
   const caEncaisse = arrondi(paiements.reduce((s, p) => s + p.montant, 0));
+  const deps = depensesAnnee(an), totalDep = arrondi(deps.reduce((s, x) => s + (+x.montant || 0), 0)), benef = arrondi(caEncaisse - totalDep);
+  const parCat = {}; deps.forEach(x => { const k = (x.categorie || 'Autre').split(' (')[0]; parCat[k] = (parCat[k] || 0) + (+x.montant || 0); });
+  const mD = Array(12).fill(0); deps.forEach(x => { mD[+x.date.slice(5, 7) - 1] += +x.montant || 0; });
   const reste = arrondi(signes.reduce((s, d) => {
     const f = S.factures.find(x => x.devisId === d.id);
     return s + Math.max(0, (+d.total || 0) - (f ? paiementsFacture(f).reduce((t, p) => t + p.montant, 0) : 0));
@@ -735,10 +755,10 @@ function vueStats() {
   const mS = Array(12).fill(0), mE = Array(12).fill(0);
   signes.forEach(d => { const m = +(d.evenement?.date || d.date).slice(5, 7) - 1; mS[m] += +d.total || 0; });
   paiements.forEach(p => { mE[+p.date.slice(5, 7) - 1] += p.montant; });
-  const max = Math.max(1, ...mS, ...mE);
+  const max = Math.max(1, ...mS, ...mE, ...mD);
   const barres = mS.map((v, i) => `
-    <div class="mois-col" title="${MOIS[i]} : signé ${euro(v)} · encaissé ${euro(mE[i])}">
-      <div class="mois-b"><i class="bs" style="height:${v / max * 100}%"></i><i class="be" style="height:${mE[i] / max * 100}%"></i></div>
+    <div class="mois-col" title="${MOIS[i]} : signé ${euro(v)} · encaissé ${euro(mE[i])} · dépenses ${euro(mD[i])}">
+      <div class="mois-b"><i class="bs" style="height:${v / max * 100}%"></i><i class="be" style="height:${mE[i] / max * 100}%"></i><i class="bd" style="height:${mD[i] / max * 100}%"></i></div>
       <span>${MOIS_C[i].charAt(0).toUpperCase()}</span></div>`).join('');
 
   // formules et options
@@ -767,7 +787,9 @@ function vueStats() {
     <span>Chiffre d’affaires encaissé en ${an}</span>
     <b>${euro(caEncaisse)}</b>
     <small>Sommes réellement reçues (acomptes et soldes cochés dans les factures)</small>
+    <div class="benef"><div><span>Dépenses</span><b>- ${euro(totalDep)}</b></div><div><span>Bénéfice</span><b>${euro(benef)}</b></div></div>
   </div>
+  <div class="actions" style="margin-bottom:12px"><a class="btn sec" href="#depenses">Voir les dépenses</a><button class="btn" data-act="nouvelleDepense">＋ Dépense</button></div>
   <div class="stats" style="grid-template-columns:repeat(2,1fr)">
     <div class="stat"><b>${euro(caSigne)}</b><span>CA signé (événements ${an})</span></div>
     <div class="stat"><b>${euro(reste)}</b><span>Reste à encaisser</span></div>
@@ -778,7 +800,7 @@ function vueStats() {
   </div>
   <div class="carte">
     <h2 style="margin-top:0">Par mois</h2>
-    <div class="legende"><span><i class="bs"></i>Signé (date de l’événement)</span><span><i class="be"></i>Encaissé</span></div>
+    <div class="legende"><span><i class="bs"></i>Signé (date de l’événement)</span><span><i class="be"></i>Encaissé</span><span><i class="bd"></i>Dépenses</span></div>
     <div class="mois-g">${barres}</div>
   </div>
   <div class="carte">
@@ -789,9 +811,78 @@ function vueStats() {
     <h2 style="margin-top:0">Options vendues</h2>
     ${nb ? Object.entries(opts).map(([k, n]) => ligneBarre(k, n, n / nb * 100, `${Math.round(n * 100 / nb)} % des événements`)).join('') : '<div class="vide" style="padding:10px">Aucun devis signé cette année.</div>'}
   </div>
+  ${totalDep ? `<div class="carte"><h2 style="margin-top:0">Dépenses par catégorie</h2>
+    ${Object.entries(parCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => ligneBarre(k, euro(v), v / totalDep * 100, Math.round(v * 100 / totalDep) + ' % des dépenses')).join('')}</div>` : ''}
   ${nb ? `<div class="carte"><h2 style="margin-top:0">Types d’événements</h2>
     ${Object.entries(parType).sort((a, b) => b[1] - a[1]).map(([t, n]) => ligneBarre(t, n, n / nb * 100)).join('')}</div>` : ''}`;
 }
+
+// ---------- dépenses ----------
+const CATEGORIES = ['Consommables (papier, encre…)', 'Déplacements (essence, péage…)', 'Matériel', 'Accessoires & décoration', 'Publicité & communication', 'Abonnements & logiciels', 'Assurance & banque', 'Autre'];
+const depensesAnnee = an => (S.depenses || []).filter(x => (x.date || '').startsWith(String(an)));
+function vueListeDepenses() {
+  const an = anneeStats || +aujourdhui().slice(0, 4);
+  const l = depensesAnnee(an).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const total = arrondi(l.reduce((s, x) => s + (+x.montant || 0), 0));
+  const parMois = {};
+  l.forEach(x => (parMois[x.date.slice(0, 7)] = parMois[x.date.slice(0, 7)] || []).push(x));
+  return `
+  <button class="retour" data-act="retour" data-v="#stats">‹ Stats</button>
+  <div class="entete"><h1>Dépenses</h1>
+    <div class="annee"><button data-act="annee" data-v="-1" aria-label="Année précédente">‹</button><b>${an}</b><button data-act="annee" data-v="1" aria-label="Année suivante">›</button></div></div>
+  <div class="carte"><div class="opt" style="border:0;padding:0"><div class="l">Total des dépenses ${an}</div><b style="font-size:20px">${euro(total)}</b></div></div>
+  ${Object.keys(parMois).map(m => {
+    const [a, mo] = m.split('-'), lm = parMois[m];
+    return `<div class="entete" style="margin:16px 0 8px"><h3 style="font-size:19px;text-transform:capitalize">${MOIS[+mo - 1]}</h3><span class="aide" style="margin:0">${euro(lm.reduce((s, x) => s + (+x.montant || 0), 0))}</span></div>
+    <div class="liste">${lm.map(x => `<a class="item" href="#depense/${x.id}">
+      <div class="gauche"><div class="t">${esc(x.libelle || x.categorie)}</div><div class="s">${frDate(x.date)} · ${esc((x.categorie || '').split(' (')[0])}${x.justificatif ? ' · 📎' : ''}</div></div>
+      <div class="droite">${euro(x.montant)}</div></a>`).join('')}</div>`;
+  }).join('') || '<div class="vide">Aucune dépense enregistrée pour cette année.</div>'}
+  <button class="fab" data-act="nouvelleDepense">＋ Nouvelle dépense</button>`;
+}
+function vueDepense(id) {
+  const x = (S.depenses || []).find(d => d.id === id) || { id: uid(), date: aujourdhui(), libelle: '', categorie: CATEGORIES[0], montant: '', note: '', justificatif: null };
+  brouillon = clone(x); typeBrouillon = 'depense';
+  const existe = (S.depenses || []).some(d => d.id === x.id);
+  return `
+  <button class="retour" data-act="retour" data-v="#depenses">‹ Dépenses</button>
+  <div class="entete"><h1>${existe ? 'Dépense' : 'Nouvelle dépense'}</h1></div>
+  <div class="carte"><div class="grille adapt">
+    ${champ('montant', 'Montant TTC (€)', 'number')}${champ('date', 'Date', 'date')}
+    ${champ('libelle', 'Libellé (ex. : rouleaux papier DNP)', 'text', 'large')}
+    <label class="champ large"><span>Catégorie</span><select data-k="categorie">${CATEGORIES.map(c => `<option ${c === x.categorie ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+    ${champ('note', 'Note', 'textarea', 'large')}
+  </div>
+  ${x.justificatif ? `<div class="signe">📎 Justificatif ajouté · ${x.justificatif.url ? `<a href="${esc(x.justificatif.url)}" target="_blank" rel="noopener">Ouvrir</a>` : esc(x.justificatif.nom || '')}</div>` : ''}
+  <button class="btn sec" style="width:100%" data-act="justificatif">${x.justificatif ? 'Remplacer le justificatif' : 'Ajouter une photo du ticket'}</button>
+  </div>
+  <div class="actions">
+    <button class="btn large" data-act="sauverDepense">Enregistrer</button>
+    ${existe ? '<button class="btn danger large" data-act="supprimerDepense">Supprimer cette dépense</button>' : ''}
+  </div>`;
+}
+function validerDepense() {
+  if (!(+brouillon.montant > 0)) { toast('Indique le montant.'); return false; }
+  if (!brouillon.date) brouillon.date = aujourdhui();
+  brouillon.montant = arrondi(brouillon.montant);
+  enregistrer('depenses', clone(brouillon));
+  return true;
+}
+$('#justif').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; ev.target.value = '';
+  if (!f || typeBrouillon !== 'depense') return;
+  if (!(+brouillon.montant > 0)) { toast('Indique d’abord le montant.'); return; }
+  if (CFG.local) { brouillon.justificatif = { url: '', nom: f.name }; validerDepense(); toast('Dépense enregistrée (le ticket sera rangé dans Drive une fois le classeur relié).'); rendreDepense(); return; }
+  toast('Envoi du justificatif…');
+  try {
+    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
+    const ext = (f.name.split('.').pop() || 'jpg').toLowerCase();
+    const r = await api('fichier', { dossier: 'Memoria Events - Justificatifs dépenses', nom: `${brouillon.date} - ${brouillon.libelle || brouillon.categorie.split(' (')[0]} - ${String(brouillon.montant).replace('.', ',')} EUR.${ext}`, mime: f.type, base64: b64 });
+    brouillon.justificatif = { url: r.url, nom: f.name };
+    validerDepense(); toast('Justificatif ajouté ✓'); rendreDepense();
+  } catch (e) { toast('Envoi impossible : ' + (/Type inconnu|Action/.test(e.message) ? 'mets à jour le script du classeur.' : 'vérifie ta connexion.')); }
+});
+function rendreDepense() { if (location.hash.startsWith('#depense/nouvelle')) location.replace('#depense/' + brouillon.id); else rendre(); }
 
 // ---------- réglages ----------
 function vueReglages() {
@@ -1243,6 +1334,10 @@ const ACT = {
     enregistrerParams(clone(brouillon)); toast('Réglages enregistrés');
   },
   changerConnexion: () => { CFG = null; ecrire('memoria_cfg', null); rendre(); },
+  nouvelleDepense: () => aller('#depense/nouvelle'),
+  justificatif: () => $('#justif').click(),
+  sauverDepense: () => { if (validerDepense()) { toast('Dépense enregistrée'); aller('#depenses'); } },
+  supprimerDepense: () => { if (confirm('Supprimer définitivement cette dépense ?')) { effacer('depenses', brouillon.id); toast('Dépense supprimée'); aller('#depenses'); } },
   annee: el => { anneeStats = (anneeStats || +aujourdhui().slice(0, 4)) + (+el.dataset.v); rendre(); },
   sauvegarde: () => telecharger(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }), `memoria-sauvegarde-${aujourdhui()}.json`)
 };
