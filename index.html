@@ -351,6 +351,7 @@ async function synchroniser(complet) {
   if (!CFG || CFG.local) { etatSync('local'); return; }
   if (syncEnCours) return;
   syncEnCours = true; etatSync('sync');
+  let ok = false;
   try {
     // une opération refusée par le classeur ne bloque pas les suivantes : elle est gardée pour plus tard
     const refusees = []; let refus = '';
@@ -365,14 +366,29 @@ async function synchroniser(complet) {
     if (complet) {
       const t = await api('tout');
       S = { clients: t.clients || [], devis: t.devis || [], factures: t.factures || [], depenses: t.depenses || S.depenses || [], params: t.params || {} };
+      appliquerEnAttente();
       garder();
       if (!brouillon) rendre();
     }
     etatSync('ok');
+    ok = !refus;
   } catch (e) {
     etatSync(e.message === 'CLE' ? 'cle' : 'horsligne');
     if (e.message === 'CLE') toast('Code secret refusé : vérifie-le dans Réglages.');
-  } finally { syncEnCours = false; }
+  } finally {
+    syncEnCours = false;
+    // des modifications faites pendant la synchro : on les envoie tout de suite
+    if (ok && FILE.length) setTimeout(() => synchroniser(false), 50);
+  }
+}
+// les modifications pas encore arrivées dans le classeur restent visibles après une synchro
+function appliquerEnAttente() {
+  FILE.forEach(op => {
+    const d = op.d || {};
+    if (op.action === 'enregistrer' && d.obj && S[d.type]) { const L = S[d.type], i = L.findIndex(x => x.id === d.obj.id); if (i >= 0) L[i] = d.obj; else L.push(d.obj); }
+    else if (op.action === 'supprimer' && S[d.type]) S[d.type] = S[d.type].filter(x => x.id !== d.id);
+    else if (op.action === 'params') S.params = d.params;
+  });
 }
 function envoyerOp(action, d) { FILE.push({ action, d }); garder(); synchroniser(false); }
 function enregistrer(type, obj) {
