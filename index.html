@@ -1578,6 +1578,7 @@ function vueReglages() {
       ${champ('entreprise.adresse', 'Adresse (sert aussi au calcul des km)', 'textarea', 'large')}
       ${champ('entreprise.telephone', 'Téléphone', 'tel')}${champ('entreprise.email', 'E-mail', 'email')}
       ${champ('entreprise.site', 'Site / Instagram')}${champ('entreprise.siret', 'SIRET')}
+      ${champ('entreprise.signataire', 'Ton prénom et nom (case « Signature du prestataire » des devis)', 'text', 'large')}
     </div></div>
   <div class="carte"><h2 style="margin-top:0">Tarifs TTC (€)</h2>
     <div class="grille">${px('ESSENTIEL', 'Essentiel (4 h)')}${px('PREMIUM', 'Premium (6 h)')}${px('LUXE', 'Luxe (8 h)')}${px('heureSup', 'Heure supplémentaire')}
@@ -1878,6 +1879,13 @@ async function fairePDF(genre, o, K = 0) {
     doc.setDrawColor(...BORD); doc.setLineWidth(0.35);
     doc.roundedRect(M, y, bw, 25 - 2 * K, 3, 3); doc.roundedRect(bx2, y, bw, 25 - 2 * K, 3, 3);
     police('helvetica', 'bold', 7.5, BR2); espace('Signature du client', M + 4, y + 7); espace('Signature du prestataire', bx2 + 4, y + 7);
+    {
+      const hb = 25 - 2 * K;
+      police('helvetica', 'normal', 7.5, GR); T('Bon pour accord', bx2 + 4, y + 12);
+      police(SERIF, 'bold', 15, BR); T(nomE, bx2 + 4, y + hb - (E.signataire ? 7 : 4.5));
+      if (E.signataire) { police('helvetica', 'normal', 8.5, TX); T(E.signataire + ' · le ' + frDate(dDoc), bx2 + 4, y + hb - 3); }
+      else { police('helvetica', 'normal', 8.5, TX); T('le ' + frDate(dDoc), bx2 + bw - 4, y + hb - 4.5, { align: 'right' }); }
+    }
     if (SIG) {
       const hb = 25 - 2 * K;
       try { doc.addImage(SIG.img, 'PNG', M + 4, y + 8.5, Math.min(bw - 8, (hb - 13) * 3), hb - 13); } catch (e) { }
