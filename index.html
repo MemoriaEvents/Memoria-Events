@@ -730,8 +730,7 @@ function vueDevis(id) {
     <button class="btn sec" data-act="pdf" data-v="voir">Voir le PDF</button>
     <button class="btn sec" data-act="pdf" data-v="mail">Envoyer par e-mail</button>
     <button class="btn sec" data-act="pdf" data-v="partager">WhatsApp / Partager</button>
-    <button class="btn sec" data-act="importer">Importer le devis signé</button>
-    ${CFG && !CFG.local ? '<button class="btn sec large" data-act="copierLien">🔗 Copier le lien de signature</button>' : ''}
+    ${CFG && !CFG.local ? '<button class="btn sec" data-act="copierLien">🔗 Copier le lien</button>' : ''}
     ${existe ? `<button class="btn contour large" data-act="facturer">${fac ? 'Voir la facture ' + esc(fac.numero) : 'Créer la facture'}</button>` : ''}
     ${existe ? '<button class="btn danger large" data-act="supprimerDevis">Supprimer ce devis</button>' : ''}
   </div>
