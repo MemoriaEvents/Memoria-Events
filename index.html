@@ -550,6 +550,12 @@ function resteFacture(f) {
   const avoirs = avoirsDe(f).reduce((s, a) => s - (+a.total || 0), 0);
   return Math.max(0, arrondi(f.total - (f.acomptePaye ? f.acompte : 0) - avoirs));
 }
+// une facture (ou un avoir) peut être supprimée seulement si c'est la dernière de sa série, sans paiement ni avoir : la numérotation reste continue
+function factureSupprimable(f) {
+  const pre = f.avoir ? 'A' : 'F', serie = S.factures.filter(x => (x.numero || '').startsWith(pre + '-'));
+  const dernier = serie.every(x => x.id === f.id || (x.numero || '') < (f.numero || ''));
+  return dernier && !f.acomptePaye && !f.soldePaye && !f.rembourse && !avoirsDe(f).length;
+}
 function creerAvoir(f, montant, motif, via) {
   montant = arrondi(Math.min(+montant || 0, f.total));
   const a = {
@@ -793,7 +799,7 @@ function vueDevis(id) {
     ${CFG && !CFG.local ? '<button class="btn sec" data-act="copierLien">🔗 Copier le lien</button>' : ''}
     ${existe ? `<button class="btn contour large" data-act="facturer">${fac ? 'Voir la facture ' + esc(fac.numero) : 'Créer la facture'}</button>` : ''}
     ${existe && estSigne(brouillon) && !brouillon.complementDe ? '<button class="btn danger large" data-act="ouvrirAnnulation">Annuler l’événement</button>' : ''}
-    ${existe && !estSigne(brouillon) && brouillon.statut !== 'Annulé' ? '<button class="btn danger large" data-act="supprimerDevis">Supprimer ce devis</button>' : ''}
+    ${existe && !estSigne(brouillon) && (brouillon.statut !== 'Annulé' || !S.factures.some(f => f.devisId === brouillon.id)) ? '<button class="btn danger large" data-act="supprimerDevis">Supprimer ce devis</button>' : ''}
   </div>
   <div class="recap" id="recap"></div>`;
 }
@@ -936,11 +942,17 @@ function vueFacture(id) {
   </div>
   <div class="carte" style="margin-top:14px"><h2 style="margin-top:0">Avoir</h2>
     ${avs.length ? avs.map(a => `<a class="item" href="#facture/${a.id}" style="margin-bottom:8px"><div class="gauche"><div class="t">Avoir ${esc(a.numero)}</div><div class="s">${frDate(a.date)}${a.notes ? ' · ' + esc(a.notes) : ''}</div></div><div class="droite">${euro(a.total)}</div></a>`).join('') : ''}
-    <p class="aide" style="margin-top:0">Une facture ne se supprime pas (la numérotation doit rester continue). Pour l’annuler ou la corriger, crée un avoir : un document qui annule tout ou partie du montant.</p>
+    <p class="aide" style="margin-top:0">Une facture envoyée ne se supprime pas (la numérotation doit rester continue). Pour l’annuler ou la corriger, crée un avoir : un document qui annule tout ou partie du montant.</p>
     <div class="grille"><label class="champ"><span>Montant de l’avoir (€)</span><input type="number" inputmode="decimal" step="any" min="0" id="avMontant" value="${arrondi(f.total - avs.reduce((s, a) => s - a.total, 0))}"></label>
     <label class="champ"><span>Motif</span><input id="avMotif" placeholder="Ex. : erreur, geste commercial…"></label></div>
     <button class="btn danger" style="width:100%" data-act="creerAvoir">Créer l’avoir</button>
-  </div>`;
+  </div>
+  ${factureSupprimable(f) ? blocSupprFacture(f) : ''}`;
+}
+function blocSupprFacture(f) {
+  return `<div class="carte" style="margin-top:14px"><h2 style="margin-top:0">Facture de test ou créée par erreur</h2>
+    <p class="aide" style="margin-top:0">C’est ${f.avoir ? 'le dernier avoir' : 'la dernière facture'} et aucun paiement n’est noté : tu peux ${f.avoir ? 'le' : 'la'} supprimer, à condition de ne ${f.avoir ? 'l’' : 'l’'}avoir envoyé${f.avoir ? '' : 'e'} à personne. Le prochain numéro reprendra ${esc(f.numero)}.</p>
+    <button class="btn danger" style="width:100%" data-act="supprimerFacture">Supprimer ${f.avoir ? 'cet avoir' : 'cette facture'}</button></div>`;
 }
 function vueAvoir(a) {
   const f = S.factures.find(x => x.id === a.factureRef);
@@ -961,7 +973,7 @@ function vueAvoir(a) {
     <button class="btn large" data-act="sauverFacture">Enregistrer</button>
     <button class="btn sec" data-act="pdf" data-v="voir">Voir le PDF</button>
     <button class="btn sec" data-act="pdf" data-v="mail">Envoyer par e-mail</button>
-  </div>`;
+  </div>  ${factureSupprimable(a) ? blocSupprFacture(a) : ''}`;
 }
 
 // ---------- clients ----------
@@ -2540,6 +2552,12 @@ const ACT = {
   },
   supprimerDevis: () => { if (confirm('Supprimer définitivement ce devis ?')) { effacer('devis', brouillon.id); toast('Devis supprimé'); aller('#devis'); } },
   sauverFacture: () => sauverFactureBrouillon(false),
+  supprimerFacture: () => {
+    const f = S.factures.find(x => x.id === brouillon.id);
+    if (!f || !factureSupprimable(f)) { toast('Cette facture ne peut plus être supprimée.'); return; }
+    if (!confirm(`Supprimer définitivement ${f.avoir ? 'l’avoir' : 'la facture'} ${f.numero} ? À faire seulement si ${f.avoir ? 'il' : 'elle'} n’a été envoyé${f.avoir ? '' : 'e'} à personne.`)) return;
+    effacer('factures', f.id); toast((f.avoir ? 'Avoir ' : 'Facture ') + f.numero + ' supprimé' + (f.avoir ? '' : 'e')); aller(f.devisId && !f.avoir ? '#devis/' + f.devisId : '#factures');
+  },
   complement: el => { const c = creerComplement(S.devis.find(x => x.id === el.dataset.v)); toast('Devis complémentaire ' + c.numero + ' créé'); aller('#devis/' + c.id); },
   copierDemande: async () => { const l = lienDemande(); try { await navigator.clipboard.writeText(l); toast('Lien copié'); } catch (e) { prompt('Lien de ta page :', l); } },
   ouvrirAnnulation: () => { annulOuvert = brouillon.id; annulChoix = null; const y = window.scrollY; rendre(); window.scrollTo(0, y); setTimeout(() => document.querySelector('[data-act=confirmerAnnulation]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); },
