@@ -551,11 +551,17 @@ function resteFacture(f) {
   return Math.max(0, arrondi(f.total - (f.acomptePaye ? f.acompte : 0) - avoirs));
 }
 // une facture (ou un avoir) peut être supprimée seulement si c'est la dernière de sa série, sans paiement ni avoir : la numérotation reste continue
-function factureSupprimable(f) {
+function raisonNonSupprimable(f) {
   const pre = f.avoir ? 'A' : 'F', serie = S.factures.filter(x => (x.numero || '').startsWith(pre + '-'));
-  const dernier = serie.every(x => x.id === f.id || (x.numero || '') < (f.numero || ''));
-  return dernier && !f.acomptePaye && !f.soldePaye && !f.rembourse && !avoirsDe(f).length;
+  const apres = serie.filter(x => x.id !== f.id && (x.numero || '') > (f.numero || '')).map(x => x.numero).sort();
+  if (apres.length) return `${f.avoir ? 'L’avoir' : 'La facture'} ${apres.at(-1)} a été créé${f.avoir ? '' : 'e'} après : supprime d’abord ${apres.length > 1 ? 'les plus récentes' : 'celle-ci'} (si ce sont aussi des tests).`;
+  if (f.acomptePaye || f.soldePaye) return 'Un paiement est noté : décoche « Acompte reçu » et « Solde reçu », enregistre, puis reviens ici.';
+  if (f.rembourse) return 'Un remboursement est noté : décoche-le, enregistre, puis reviens ici.';
+  if (avoirsDe(f).length) return 'Un avoir est rattaché à cette facture : supprime d’abord l’avoir (s’il est récent et de test).';
+  return '';
 }
+// une facture (ou un avoir) peut être supprimée seulement si c'est la dernière de sa série, sans paiement ni avoir : la numérotation reste continue
+function factureSupprimable(f) { return !raisonNonSupprimable(f); }
 function creerAvoir(f, montant, motif, via) {
   montant = arrondi(Math.min(+montant || 0, f.total));
   const a = {
@@ -947,12 +953,13 @@ function vueFacture(id) {
     <label class="champ"><span>Motif</span><input id="avMotif" placeholder="Ex. : erreur, geste commercial…"></label></div>
     <button class="btn danger" style="width:100%" data-act="creerAvoir">Créer l’avoir</button>
   </div>
-  ${factureSupprimable(f) ? blocSupprFacture(f) : ''}`;
+  ${blocSupprFacture(f)}`;
 }
 function blocSupprFacture(f) {
+  const r = raisonNonSupprimable(f);
   return `<div class="carte" style="margin-top:14px"><h2 style="margin-top:0">Facture de test ou créée par erreur</h2>
-    <p class="aide" style="margin-top:0">C’est ${f.avoir ? 'le dernier avoir' : 'la dernière facture'} et aucun paiement n’est noté : tu peux ${f.avoir ? 'le' : 'la'} supprimer, à condition de ne ${f.avoir ? 'l’' : 'l’'}avoir envoyé${f.avoir ? '' : 'e'} à personne. Le prochain numéro reprendra ${esc(f.numero)}.</p>
-    <button class="btn danger" style="width:100%" data-act="supprimerFacture">Supprimer ${f.avoir ? 'cet avoir' : 'cette facture'}</button></div>`;
+    ${r ? `<p class="aide" style="margin:0">Suppression impossible pour l’instant. ${esc(r)}</p>` : `<p class="aide" style="margin-top:0">Tu peux ${f.avoir ? 'le' : 'la'} supprimer, à condition de ne l’avoir envoyé${f.avoir ? '' : 'e'} à personne. Le prochain numéro reprendra ${esc(f.numero)}.</p>
+    <button class="btn danger" style="width:100%" data-act="supprimerFacture">Supprimer ${f.avoir ? 'cet avoir' : 'cette facture'}</button>`}</div>`;
 }
 function vueAvoir(a) {
   const f = S.factures.find(x => x.id === a.factureRef);
@@ -973,7 +980,7 @@ function vueAvoir(a) {
     <button class="btn large" data-act="sauverFacture">Enregistrer</button>
     <button class="btn sec" data-act="pdf" data-v="voir">Voir le PDF</button>
     <button class="btn sec" data-act="pdf" data-v="mail">Envoyer par e-mail</button>
-  </div>  ${factureSupprimable(a) ? blocSupprFacture(a) : ''}`;
+  </div>  ${blocSupprFacture(a)}`;
 }
 
 // ---------- clients ----------
