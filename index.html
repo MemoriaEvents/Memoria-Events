@@ -238,6 +238,13 @@ body.signer main{max-width:640px;padding-bottom:40px}
 .sg-ok{width:64px;height:64px;border-radius:50%;background:#E1E9D8;color:var(--ok);font-size:34px;line-height:64px;margin:6px auto}
 .sg-bloc{background:#FBF6EF;border-radius:14px;padding:14px;margin:14px 0;font-size:15px;line-height:1.5}
 .releve .s,.recette .s{white-space:normal}
+.sg-carte h2{font-size:22px;margin:0 0 12px}
+.sg-lab{display:block;font-size:13px;font-weight:500;color:var(--doux);margin-bottom:6px}
+.sg-pills{display:flex;flex-wrap:wrap;gap:8px}
+.sg-pill{position:relative}
+.sg-pill input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;left:0;top:0}
+.sg-pill span{display:inline-block;border:1.5px solid var(--ligne);background:#fff;border-radius:22px;padding:9px 15px;font-size:15px;cursor:pointer}
+.sg-pill input:checked+span{background:var(--brun);border-color:var(--brun);color:#fff}
 #toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(var(--nav) + var(--sab) + 20px);z-index:100;background:var(--brun-f);color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
 #toast.vu{opacity:1;transform:translateX(-50%)}
 .connexion{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
@@ -314,6 +321,9 @@ const DEFAUT_PARAMS = {
   checklist: 'Borne photo\nImprimante + câbles\nKit papier (vérifier le stock)\nAccessoires\nRallonge et multiprise',
   msgAcompte: 'Bonjour {prenom},\n\nMerci encore d’avoir signé votre devis pour votre événement du {date} !\n\nPour confirmer définitivement la réservation, il reste à régler l’acompte de {acompte} (par Wero, virement bancaire ou PayPal).\n\nN’hésitez pas à me dire si vous avez la moindre question.\n\nBelle journée,\nMemoria Events',
   msgJ3: 'Bonjour {prenom},\n\nVotre événement approche ! Petit rappel pratique :\n\n• Installation du photobooth : {installation}\n• Lieu : {lieu}\n• Horaires : {horaires}\n\nMerci de prévoir une prise électrique à proximité et un espace d’environ 3 m × 3 m.\n\nÀ très vite,\nMemoria Events',
+  ficheJours: 14,
+  msgFiche: 'Bonjour {prenom},\n\nVotre événement approche et nous avons hâte d’y participer !\n\nAfin de personnaliser votre photobooth (texte et couleurs du cadre photo, format des impressions…) et de préparer l’installation, merci de remplir cette courte fiche au plus tard 7 jours avant l’événement :\n{fiche}\n\nCela ne prend que quelques minutes.\n\nMerci et à très vite,\nMemoria Events',
+  msgFicheRelance: 'Bonjour {prenom},\n\nPetit rappel : pour que nous puissions préparer votre cadre photo personnalisé à temps, merci de remplir votre fiche de personnalisation dès que possible :\n{fiche}\n\nMerci beaucoup !\nMemoria Events',
   msgCaution: 'Bonjour {prenom},\n\nVotre événement approche ! Comme indiqué dans nos conditions générales, merci de nous faire parvenir le chèque de caution de {caution} par courrier, au plus tard 7 jours avant l’événement, à l’adresse indiquée sur le devis.\n\nCe chèque n’est pas encaissé : il vous sera restitué après vérification du matériel.\n\nMerci et à très vite,\nMemoria Events',
   msgApres: 'Bonjour {prenom},\n\nMerci encore de nous avoir fait confiance pour votre événement ! Nous espérons que vous et vos invités avez passé un excellent moment.\n\nVous pouvez retrouver toutes vos photos ici :\n{galerie}\n\nSi vous avez apprécié notre photobooth, un petit avis nous aiderait énormément :\n{avis}\n\nÀ bientôt,\nMemoria Events',
   msgRelance: 'Bonjour {prenom},\n\nJe me permets de revenir vers vous concernant le devis que je vous ai envoyé pour votre événement du {date}. Avez-vous pu en prendre connaissance ?\n\nJe reste disponible pour toute question ou pour adapter la prestation à vos envies. Pour rappel, la date n’est définitivement réservée qu’à réception du devis signé et de l’acompte.\n\nBelle journée,\nMemoria Events',
@@ -630,7 +640,7 @@ function vueAccueil() {
   else { titre = 'Prochains événements'; liste = evs.filter(d => d.evenement.date >= auj).sort((a, b) => a.evenement.date.localeCompare(b.evenement.date)).slice(0, 12); }
   const al = alertesStock(), af = aFaire(), nAf = nbAFaire(af);
   return `
-  ${nAf ? `<a class="reco relance" href="#afaire" style="display:block;text-decoration:none">🔔 <b>${nAf} chose${nAf > 1 ? 's' : ''} à faire</b> : ${[af.urssaf && 'déclaration URSSAF', af.materiel.length && 'matériel à préparer', af.j3.length && 'rappel J-3', af.acomptes.length && 'acompte en attente', af.relances.length && 'devis à relancer', af.apres.length && 'message après événement', af.cautionsAttendues.length && 'caution à recevoir', af.cautions.length && 'caution à rendre'].filter(Boolean).join(', ')} · Voir</a>` : ''}
+  ${nAf ? `<a class="reco relance" href="#afaire" style="display:block;text-decoration:none">🔔 <b>${nAf} chose${nAf > 1 ? 's' : ''} à faire</b> : ${[af.urssaf && 'déclaration URSSAF', af.materiel.length && 'matériel à préparer', af.j3.length && 'rappel J-3', af.acomptes.length && 'acompte en attente', af.relances.length && 'devis à relancer', af.apres.length && 'message après événement', af.optionsDemandees.length && 'options demandées', af.fiches.length && 'fiche de personnalisation', af.cautionsAttendues.length && 'caution à recevoir', af.cautions.length && 'caution à rendre'].filter(Boolean).join(', ')} · Voir</a>` : ''}
   ${al.length ? `<a class="reco alerte" href="#conso" style="display:block;text-decoration:none">⚠️ <b>Stock bas</b> : ${al.map(x => `${x.nom} (${x.alerte ? x.stock : Math.max(0, x.apres) + ' après les événements à venir'})`).join(', ')}</a>` : ''}
   <div class="stats">
     <div class="stat"><b>${euro(signesMois).replace(',00', '')}</b><span>Signé ce mois</span></div>
@@ -741,7 +751,7 @@ function vueDevis(id) {
     <div class="grille">${champ('remise', 'Remise (€)', 'number')}${champ('remiseMotif', 'Motif de la remise')}</div>
     ${champ('notes', 'Notes (apparaissent sur le devis)', 'textarea')}
   </div>
-  ${existe && estSigne(brouillon) ? blocSuivi() : ''}
+  ${existe && estSigne(brouillon) ? blocFiche(brouillon) + blocSuivi() : ''}
 
   <div class="actions">
     <button class="btn large" data-act="sauverDevis">Enregistrer</button>
@@ -1063,10 +1073,12 @@ function aFaire() {
     apres: sig.filter(d => dans(d, -30, -1) && !d.msgApres),
     cautions: sig.filter(d => cautionDemandee(d) && d.caution?.recue && !d.caution?.rendue && d.evenement?.date && d.evenement.date < auj),
     cautionsAttendues: sig.filter(d => cautionDemandee(d) && !d.caution?.recue && dans(d, 0, 7)),
+    fiches: CFG && !CFG.local ? sig.filter(d => !d.fiche && dans(d, 0, +P.ficheJours || 14) && (!d.ficheEnvoyee || (dans(d, 0, 8) && !d.ficheRelance))) : [],
+    optionsDemandees: sig.filter(d => (d.fiche?.reponses?.options || []).length && !d.optionsTraitees),
     urssaf: declarationEnAttente()
   };
 }
-function nbAFaire(a) { return a.cautionsAttendues.length + a.relances.length + a.acomptes.length + a.j3.length + a.materiel.length + a.apres.length + a.cautions.length + (a.urssaf ? 1 : 0); }
+function nbAFaire(a) { return a.fiches.length + a.optionsDemandees.length + a.cautionsAttendues.length + a.relances.length + a.acomptes.length + a.j3.length + a.materiel.length + a.apres.length + a.cautions.length + (a.urssaf ? 1 : 0); }
 function boutonsMessage(d, type) {
   const tel = d.client?.telephone, mail = d.client?.email;
   return `${tel ? `<button class="btn petit" data-act="envoyerMsg" data-v="${d.id}" data-type="${type}" data-mode="whatsapp">WhatsApp</button>` : ''}
@@ -1080,6 +1092,8 @@ function vueAFaire() {
   let h = `<button class="retour" data-act="retour" data-v="#accueil">‹ Agenda</button><div class="entete"><h1>À faire</h1></div>`;
   if (a.urssaf) h += `<h2>Déclaration URSSAF</h2><div class="carte"><div class="opt" style="border:0;padding:0"><div class="l">Chiffre d’affaires à déclarer · ${esc(a.urssaf.libelle)}<small>À déclarer sur autoentrepreneur.urssaf.fr avant le ${frDate(a.urssaf.limite)}</small></div><b style="font-size:22px">${euro(a.urssaf.montant)}</b></div>
     <div class="actions" style="margin-top:10px"><a class="btn sec" href="#recettes">Voir le détail</a><button class="btn" data-act="declare" data-v="${a.urssaf.cle}">C’est déclaré ✓</button></div></div>`;
+  h += titre('Options demandées dans la fiche', a.optionsDemandees.length) + `<div class="liste">${a.optionsDemandees.map(d => carte(d, `${evt(d)} · ${d.fiche.reponses.options.map(esc).join(', ')}`, `<a class="btn sec petit" href="#devis/${d.id}">Voir le devis</a><button class="btn petit" data-act="optionsTraitees" data-v="${d.id}">Traité ✓</button>`)).join('')}</div>`;
+  h += titre('Fiche de personnalisation', a.fiches.length) + `<div class="liste">${a.fiches.map(d => carte(d, `${evt(d)} · ${d.ficheEnvoyee ? 'envoyée le ' + frDate(d.ficheEnvoyee.slice(0, 10)) + ', pas encore remplie : relancer ?' : 'à envoyer au client'}`, boutonsMessage(d, 'fiche') + `<button class="btn sec petit large" data-act="ignorer" data-v="${d.id}" data-type="${d.ficheEnvoyee ? 'ficheRelance' : 'ficheEnvoyee'}">Ne pas envoyer</button>`)).join('')}</div>`;
   h += titre('Préparer le matériel', a.materiel.length) + `<div class="liste">${a.materiel.map(d => carte(d, `${evt(d)} · check-list incomplète`, `<a class="btn large petit" href="#devis/${d.id}">Ouvrir la check-list</a>`)).join('')}</div>`;
   h += titre('Message J-3 (rappel avant l’événement)', a.j3.length) + `<div class="liste">${a.j3.map(d => carte(d, evt(d), boutonsMessage(d, 'j3') + `<button class="btn sec petit large" data-act="ignorer" data-v="${d.id}" data-type="msgJ3">Ne pas envoyer</button>`)).join('')}</div>`;
   h += titre('Acomptes en attente', a.acomptes.length) + `<div class="liste">${a.acomptes.map(d => carte(d, `${evt(d)} · signé le ${frDate(dateSignature(d))} · acompte ${euro(calcul(d).acompte)}`, boutonsMessage(d, 'acompte') + `<button class="btn sec petit" data-act="acompteRecu" data-v="${d.id}">Acompte reçu ✓</button><button class="btn sec petit" data-act="reporterAcompte" data-v="${d.id}">Plus tard</button>`)).join('')}</div>`;
@@ -1092,13 +1106,14 @@ function vueAFaire() {
 }
 function envoyerMessage(id, type, mode) {
   const d = S.devis.find(x => x.id === id); if (!d) return;
-  const P = params(), modele = { j3: P.msgJ3, apres: P.msgApres, acompte: P.msgAcompte, caution: P.msgCaution }[type];
-  const msg = message(modele, d), sujet = { j3: 'Votre événement approche', apres: 'Merci pour votre événement', acompte: 'Votre réservation', caution: 'Chèque de caution' }[type] + ' – ' + (P.entreprise.nom || 'Memoria Events');
+  const P = params(), modele = { j3: P.msgJ3, apres: P.msgApres, acompte: P.msgAcompte, caution: P.msgCaution, fiche: d.ficheEnvoyee ? P.msgFicheRelance : P.msgFiche }[type];
+  const msg = message(modele, d), sujet = { j3: 'Votre événement approche', apres: 'Merci pour votre événement', acompte: 'Votre réservation', caution: 'Chèque de caution', fiche: 'Personnalisez votre photobooth' }[type] + ' – ' + (P.entreprise.nom || 'Memoria Events');
   if (mode === 'whatsapp') window.open(`https://wa.me/${telWa(d.client.telephone)}?text=${encodeURIComponent(msg)}`, '_blank');
   else location.href = `mailto:${encodeURIComponent(d.client.email)}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(msg)}`;
   if (type === 'j3') d.msgJ3 = new Date().toISOString();
   if (type === 'apres') d.msgApres = new Date().toISOString();
   if (type === 'caution') d.cautionRappel = new Date().toISOString();
+  if (type === 'fiche') { if (d.ficheEnvoyee) d.ficheRelance = new Date().toISOString(); else d.ficheEnvoyee = new Date().toISOString(); }
   if (type === 'acompte') { d.acompteRappels = [...(d.acompteRappels || []), new Date().toISOString()]; d.acompteReporte = plusJours(aujourdhui(), 3); }
   enregistrer('devis', d); setTimeout(rendre, 300);
 }
@@ -1467,6 +1482,8 @@ function vueReglages() {
     ${champ('acompteJours', 'Rappel d’acompte après la signature (jours)', 'number')}${champ('msgAcompte', 'Message de rappel d’acompte ({acompte} = montant)', 'textarea')}
     ${champ('msgJ3', 'Message J-3 ({installation}, {lieu}, {horaires})', 'textarea')}
     ${champ('msgCaution', 'Rappel du chèque de caution ({caution} = montant)', 'textarea')}
+    ${champ('ficheJours', 'Proposer la fiche de personnalisation (jours avant l’événement)', 'number')}
+    ${champ('msgFiche', 'Message avec la fiche de personnalisation ({fiche} = lien)', 'textarea')}${champ('msgFicheRelance', 'Relance de la fiche', 'textarea')}
     ${champ('msgApres', 'Message après l’événement ({galerie}, {avis})', 'textarea')}
     ${champ('lienAvis', 'Lien pour laisser un avis Google', 'url')}</div>
   <div class="carte"><h2 style="margin-top:0">Check-list matériel</h2>
@@ -1837,6 +1854,148 @@ function avecLien(msg, o) {
   return msg + `\n\nVous pouvez consulter votre devis et le signer en ligne ici :\n${l}`;
 }
 
+// =====================================================================
+//   FICHE DE PERSONNALISATION (formulaire client, lien personnel)
+//   #fiche/<id du devis>/<jeton>/<adresse du script en base64>
+// =====================================================================
+function lienFiche(o) {
+  const l = lienSignature(o);
+  return l ? l.replace('#signer/', '#fiche/') : '';
+}
+const STYLES_CADRE = ['Élégant', 'Moderne', 'Bohème', 'Champêtre', 'Autre'];
+const NB_PHOTOS = { '10x15': ['1 photo', '2 photos', '4 photos'], 'bandelette': ['2 photos', '3 photos', '4 photos'] };
+async function modeFiche() {
+  document.body.classList.add('sans-nav', 'signer');
+  const [, id, t, api] = location.hash.slice(1).split('/');
+  $('#app').innerHTML = '<div class="vide" style="padding-top:80px">Chargement…</div>';
+  try {
+    SIGN = { id, t, api: deB64url(api) };
+    const r = await apiPublique('devisPublic', { id, t });
+    SIGN.devis = r.devis;
+    S = { clients: [], devis: [r.devis], factures: [], depenses: [], params: r.params || {} };
+    rendreFiche();
+  } catch (e) {
+    $('#app').innerHTML = `<div class="sg-carte" style="text-align:center"><img src="icons/logo.png" alt="Memoria Events" class="sg-logo"><h1>Lien indisponible</h1><p>Ce lien n’est pas valide ou n’est plus disponible. Contactez-nous pour en recevoir un nouveau.</p></div>`;
+  }
+}
+function rendreFiche(envoye) {
+  const d = SIGN.devis, P = params(), E = P.entreprise, ev = d.evenement || {}, f = (d.fiche && d.fiche.reponses) || {};
+  const contact = [E.telephone, E.email].filter(Boolean).map(esc).join(' · ');
+  const logo = '<img src="icons/logo.png" alt="Memoria Events" class="sg-logo">';
+  if (envoye) {
+    $('#app').innerHTML = `<div class="sg-carte" style="text-align:center">${logo}<div class="sg-ok">✓</div><h1>Merci ${esc(d.client?.prenom || '')} !</h1>
+      <p>Vos informations ont bien été envoyées. Nous préparons votre photobooth avec soin.</p>
+      ${cautionDemandee(d) ? `<div class="sg-bloc" style="text-align:left">Petit rappel : le <b>chèque de caution de ${euro(P.caution)}</b> est à nous envoyer par courrier au plus tard 7 jours avant l’événement. Il n’est pas encaissé.</div>` : ''}
+      <p>Vous pouvez rouvrir ce lien pour modifier vos réponses si besoin.</p>
+      <p class="aide">Nous avons hâte de contribuer à la réussite de votre événement.<br>${esc(E.nom || 'Memoria Events')}${contact ? ' · ' + contact : ''}</p></div>`;
+    return;
+  }
+  const v = (k, def) => esc(f[k] ?? def ?? '');
+  const radio = (nom, valeurs, choisi) => valeurs.map(x => `<label class="sg-pill"><input type="radio" name="${nom}" value="${esc(x)}" ${x === choisi ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('');
+  const F = FORMULES[d.formule] || { plus: [] }, o = d.options || {}, Px = P.prix || {};
+  const manquantes = [['livreOr', 'Livre d’or', Px.livreOr], ['cle', 'Clé USB', Px.cle], ['fond', 'Fond décoratif', Px.fond]].filter(([k]) => !o[k] && !F.plus.includes(k));
+  const sansAnimateur = !+o.animateur;
+  const optDemandees = f.options || [];
+  const format = f.format || '';
+  $('#app').innerHTML = `
+  <div class="sg-carte">${logo}
+    <h1 style="text-align:center">Fiche de personnalisation</h1>
+    <p>Merci d’avoir choisi ${esc(E.nom || 'Memoria Events')}, nous sommes ravis de participer à votre événement !</p>
+    <p>Afin de personnaliser votre photobooth et d’assurer une installation dans les meilleures conditions, merci de compléter ces informations <b>au plus tard 7 jours avant votre événement</b>${ev.date ? ` (soit avant le ${frDate(plusJours(ev.date, -7))})` : ''}.</p>
+  </div>
+  <form id="fiche">
+  <div class="sg-carte"><h2>Informations sur l’événement</h2>
+    <p class="aide" style="margin-top:-4px">Ces informations viennent de votre devis : corrigez-les si besoin.</p>
+    <label class="champ"><span>Nom du client</span><input name="nom" value="${v('nom', nomClient(d.client))}"></label>
+    <div class="grille adapt">
+      <label class="champ"><span>Type d’événement</span><input name="type" value="${v('type', ev.type)}"></label>
+      <label class="champ"><span>Nombre approximatif d’invités</span><input name="invites" type="number" inputmode="numeric" min="0" value="${v('invites')}"></label>
+      <label class="champ"><span>Date de mise à disposition</span><input name="miseDispo" value="${v('miseDispo', frDT(ev.miseDispo) || frDate(ev.date))}"></label>
+      <label class="champ"><span>Horaires de l’événement</span><input name="horaires" value="${v('horaires', ev.heureDebut || ev.heureFin ? `${(ev.heureDebut || '?').replace(':', 'h')} – ${(ev.heureFin || '?').replace(':', 'h')}` : '')}"></label>
+    </div>
+    <label class="champ"><span>Lieu (adresse complète)</span><input name="lieu" value="${v('lieu', ev.lieu)}"></label>
+    <label class="champ"><span>Accès pour l’installation (facultatif)</span><textarea name="acces" placeholder="Étage, ascenseur, parking, code d’accès, salle…">${v('acces')}</textarea></label>
+  </div>
+  <div class="sg-carte"><h2>Personnalisation du cadre photo</h2>
+    <label class="champ"><span>Texte principal</span><input name="texte1" placeholder="Ex. : Emma & Lucas" value="${v('texte1')}"></label>
+    <label class="champ"><span>Texte secondaire (facultatif)</span><input name="texte2" placeholder="Ex. : 14 février 2027" value="${v('texte2')}"></label>
+    <label class="champ"><span>Couleurs souhaitées</span><input name="couleurs" placeholder="Ex. : beige, doré, vert sauge" value="${v('couleurs')}"></label>
+    <div class="champ"><span class="sg-lab">Style souhaité</span><div class="sg-pills">${radio('style', STYLES_CADRE, f.style)}</div>
+      <input name="styleAutre" placeholder="Précisez le style" value="${v('styleAutre')}" style="margin-top:8px;${f.style === 'Autre' ? '' : 'display:none'}"></div>
+    <label class="champ"><span>Une inspiration à partager ? (faire-part, logo, photo… facultatif)</span><input type="file" id="ficheFichier" accept="image/*,application/pdf"></label>
+    ${(d.fiche?.fichiers || []).length ? `<p class="aide">Fichier déjà envoyé ✓ (vous pouvez en ajouter un autre)</p>` : ''}
+  </div>
+  <div class="sg-carte"><h2>Mise en page des impressions</h2>
+    <div class="champ"><span class="sg-lab">Format</span><div class="sg-pills">
+      <label class="sg-pill"><input type="radio" name="format" value="10x15" ${format === '10x15' ? 'checked' : ''}><span>Photo 10×15</span></label>
+      <label class="sg-pill"><input type="radio" name="format" value="bandelette" ${format === 'bandelette' ? 'checked' : ''}><span>Bandelette 2×6</span></label></div></div>
+    <div class="champ" id="zNbPhotos" style="${format ? '' : 'display:none'}"><span class="sg-lab">Nombre de photos par impression</span><div class="sg-pills" id="nbPhotos">${format ? radio('nbPhotos', NB_PHOTOS[format], f.nbPhotos) : ''}</div></div>
+  </div>
+  <div class="sg-carte"><h2>Contact le jour J</h2>
+    <p class="aide" style="margin-top:-4px">Cette personne sera contactée uniquement si nécessaire pendant l’installation ou la récupération du matériel.</p>
+    <div class="grille adapt">
+      <label class="champ"><span>Nom / Prénom</span><input name="contactNom" value="${v('contactNom')}"></label>
+      <label class="champ"><span>Téléphone</span><input name="contactTel" type="tel" inputmode="tel" value="${v('contactTel')}"></label>
+    </div>
+  </div>
+  ${manquantes.length || sansAnimateur ? `<div class="sg-carte"><h2>Avez-vous oublié une option ?</h2>
+    <p class="aide" style="margin-top:-4px">Il est encore temps d’ajouter une option (sous réserve de disponibilité). Nous vous confirmerons sa disponibilité et vous enverrons un devis complémentaire.</p>
+    ${manquantes.map(([k, nom, px]) => `<label class="sg-coche"><input type="checkbox" name="opt" value="${esc(nom)}" ${optDemandees.includes(nom) ? 'checked' : ''}><span>${esc(nom)}${px ? ` <span class="aide" style="margin:0">(${euro(px)})</span>` : ''}</span></label>`).join('')}
+    ${sansAnimateur ? `<label class="sg-coche"><input type="checkbox" name="opt" value="Animateur" ${optDemandees.includes('Animateur') ? 'checked' : ''}><span>Présence d’un animateur Memoria Events tout au long de votre événement, pour accompagner vos invités et animer l’expérience photobooth${Px.anim4 ? ` <span class="aide" style="margin:0">(à partir de ${euro(Px.anim4)})</span>` : ''}</span></label>` : ''}
+  </div>` : ''}
+  <div class="sg-carte"><h2>Remarques particulières</h2>
+    <label class="champ"><textarea name="remarques" placeholder="Une précision, une demande particulière…">${v('remarques')}</textarea></label>
+    <button class="btn" type="submit" style="width:100%">Envoyer mes réponses</button>
+    <p class="aide" id="ficheMsg" style="text-align:center"></p>
+  </div>
+  </form>
+  <p class="aide" style="text-align:center">${esc(E.nom || 'Memoria Events')}${contact ? ' · ' + contact : ''}</p>`;
+  const form = $('#fiche');
+  form.addEventListener('change', e => {
+    if (e.target.name === 'format') { $('#zNbPhotos').style.display = ''; $('#nbPhotos').innerHTML = radio('nbPhotos', NB_PHOTOS[e.target.value], ''); }
+    if (e.target.name === 'style') form.styleAutre.style.display = e.target.value === 'Autre' ? '' : 'none';
+  });
+  form.addEventListener('submit', envoyerFiche);
+}
+async function envoyerFiche(ev) {
+  ev.preventDefault();
+  const form = ev.target, msg = $('#ficheMsg'), b = form.querySelector('button[type=submit]');
+  const fd = new FormData(form), r = {};
+  for (const [k, val] of fd.entries()) if (k !== 'opt') r[k] = String(val).trim().slice(0, 1000);
+  r.options = fd.getAll('opt');
+  if (!r.format || !r.nbPhotos) { msg.textContent = 'Merci de choisir le format et le nombre de photos.'; return; }
+  if (!r.contactNom || !r.contactTel) { msg.textContent = 'Merci d’indiquer le contact du jour J.'; return; }
+  b.disabled = true; msg.textContent = 'Envoi en cours…';
+  try {
+    let fichier = null;
+    const fic = $('#ficheFichier').files[0];
+    if (fic) {
+      if (fic.size > 4 * 1024 * 1024) { b.disabled = false; msg.textContent = 'Le fichier est trop lourd (4 Mo maximum).'; return; }
+      fichier = { nom: fic.name, mime: fic.type, base64: await new Promise((ok, ko) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = ko; fr.readAsDataURL(fic); }) };
+    }
+    await apiPublique('ficheDevis', { id: SIGN.id, t: SIGN.t, reponses: r, fichier });
+    SIGN.devis.fiche = { reponses: r, date: new Date().toISOString(), fichiers: (SIGN.devis.fiche?.fichiers || []).concat(fichier ? [1] : []) };
+    rendreFiche(true); window.scrollTo(0, 0);
+  } catch (e) { b.disabled = false; msg.textContent = 'L’envoi n’a pas pu aboutir. Vérifiez votre connexion et réessayez.'; }
+}
+// affichage des réponses dans le devis (appli)
+function blocFiche(d) {
+  const f = d.fiche, l = lienFiche(d);
+  if (!f) return `<div class="carte"><h2 style="margin-top:0">Fiche de personnalisation</h2>
+    <p class="aide" style="margin-top:0">${d.ficheEnvoyee ? 'Envoyée le ' + frDate(d.ficheEnvoyee.slice(0, 10)) + ', pas encore remplie.' : 'Pas encore envoyée. Elle te sera proposée dans « À faire » 14 jours avant l’événement.'}</p>
+    ${l ? '<div class="actions"><button class="btn sec large" data-act="copierFiche">🔗 Copier le lien de la fiche</button></div>' : ''}</div>`;
+  const r = f.reponses || {};
+  const lignes = [['Invités', r.invites], ['Lieu', r.lieu], ['Accès', r.acces], ['Horaires', r.horaires], ['Texte principal', r.texte1], ['Texte secondaire', r.texte2], ['Couleurs', r.couleurs],
+    ['Style', r.style === 'Autre' ? 'Autre : ' + (r.styleAutre || '') : r.style], ['Impressions', [r.format === 'bandelette' ? 'Bandelette 2×6' : r.format === '10x15' ? 'Photo 10×15' : '', r.nbPhotos].filter(Boolean).join(' · ')],
+    ['Contact jour J', [r.contactNom, r.contactTel].filter(Boolean).join(' · ')], ['Remarques', r.remarques]].filter(x => x[1]);
+  return `<div class="carte"><h2 style="margin-top:0">Fiche de personnalisation</h2>
+    <p class="aide" style="margin-top:0">Remplie le ${frDate(f.date.slice(0, 10))}${(f.fichiers || []).length ? ` · inspiration : ${f.fichiers.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">fichier ${i + 1}</a>`).join(', ')}` : ''}</p>
+    ${(r.options || []).length ? `<div class="reco alerte" style="margin:0 0 10px">➕ <b>Options demandées</b> : ${r.options.map(esc).join(', ')}${d.optionsTraitees ? ' · traité ✓' : ''}</div>` : ''}
+    ${lignes.map(([k, v]) => `<div class="opt"><div class="l">${k}<small style="font-size:14.5px;color:var(--texte);white-space:pre-wrap">${esc(v)}</small></div></div>`).join('')}
+    ${r.contactTel ? `<div class="actions" style="margin-top:10px"><a class="btn sec petit large" href="tel:${esc(String(r.contactTel).replace(/[^\d+]/g, ''))}">Appeler le contact du jour J</a></div>` : ''}
+  </div>`;
+}
+
 let SIGN = null; // { id, t, api, devis, etat }
 async function apiPublique(action, d) {
   const r = await fetch(SIGN.api, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, d }) });
@@ -1973,7 +2132,7 @@ function message(modele, o) {
     .replace(/\{acompte\}/g, () => euro(calcul(o).acompte)).replace(/\{lieu\}/g, o.evenement?.lieu || 'à confirmer')
     .replace(/\{installation\}/g, frDT(o.evenement?.miseDispo) || 'horaire à confirmer')
     .replace(/\{horaires\}/g, o.evenement?.heureDebut || o.evenement?.heureFin ? `${(o.evenement.heureDebut || '?').replace(':', 'h')} – ${(o.evenement.heureFin || '?').replace(':', 'h')}` : 'à confirmer')
-    .replace(/\{galerie\}/g, o.evenement?.galerie || '(lien de la galerie)').replace(/\{avis\}/g, params().lienAvis || '').replace(/\{caution\}/g, () => euro(params().caution));
+    .replace(/\{galerie\}/g, o.evenement?.galerie || '(lien de la galerie)').replace(/\{avis\}/g, params().lienAvis || '').replace(/\{caution\}/g, () => euro(params().caution)).replace(/\{fiche\}/g, () => (o.lien || CFG?.url ? lienFiche(o) : ''));
 }
 function telecharger(blob, nom) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom;
@@ -2158,7 +2317,7 @@ const ACT = {
     effacer('clients', brouillon.id); toast('Client supprimé'); aller('#clients');
   },
   sauverParams: () => {
-    ['acompte', 'validite', 'relanceJours', 'acompteJours'].forEach(k => brouillon[k] = +brouillon[k] || DEFAUT_PARAMS[k]);
+    ['acompte', 'validite', 'relanceJours', 'acompteJours', 'ficheJours'].forEach(k => brouillon[k] = +brouillon[k] || DEFAUT_PARAMS[k]);
     delete brouillon.declarations; if (S.params && S.params.declarations) brouillon.declarations = S.params.declarations;
     brouillon.caution = brouillon.caution === '' ? 0 : (+brouillon.caution || 0);
     Object.keys(brouillon.prix).forEach(k => brouillon.prix[k] = +brouillon.prix[k] || 0);
@@ -2192,6 +2351,8 @@ const ACT = {
   ignorer: el => { const d = S.devis.find(x => x.id === el.dataset.v); d[el.dataset.type] = 'ignoré'; enregistrer('devis', d); rendre(); },
   acompteRecu: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.acompteRecu = { ok: true, date: aujourdhui(), montant: calcul(d).acompte, mode: '' }; enregistrer('devis', d); toast('Acompte noté ✓ (précise le mode dans le devis)'); rendre(); },
   reporterAcompte: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.acompteReporte = plusJours(aujourdhui(), 3); enregistrer('devis', d); rendre(); },
+  optionsTraitees: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.optionsTraitees = aujourdhui(); enregistrer('devis', d); rendre(); },
+  copierFiche: async () => { const o = S.devis.find(x => x.id === brouillon.id), l = lienFiche(o); try { await navigator.clipboard.writeText(l); toast('Lien de la fiche copié'); } catch (e) { prompt('Lien de la fiche :', l); } },
   cautionRecue: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.caution = Object.assign(d.caution || {}, { recue: true, recueLe: aujourdhui() }); enregistrer('devis', d); toast('Chèque de caution reçu ✓'); rendre(); },
   cautionRendue: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.caution = Object.assign(d.caution || {}, { rendue: true, rendueLe: aujourdhui() }); enregistrer('devis', d); toast('Caution rendue ✓'); rendre(); },
   declare: el => { const p = clone(S.params || {}); p.declarations = Object.assign(p.declarations || {}, { [el.dataset.v]: aujourdhui() }); enregistrerParams(p); toast('Déclaration notée ✓'); rendre(); },
@@ -2237,6 +2398,8 @@ chargerLogo(); chargerCGP();
 if (location.hash.startsWith('#signer/')) {
   Object.assign(ACT, ACT_SIGNER);
   modeSigner();
+} else if (location.hash.startsWith('#fiche/')) {
+  modeFiche();
 } else {
   reparerClients(); garder();
   if (S.params && /préparer le chèque de caution/.test(S.params.msgJ3 || '')) { const p = clone(S.params); p.msgJ3 = p.msgJ3.replace(/ ?Pensez aussi à préparer le chèque de caution[^.]*\./, ''); enregistrerParams(p); }
