@@ -237,6 +237,7 @@ body.signer main{max-width:640px;padding-bottom:40px}
 .sg-choix input,.sg-coche input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:#6B4F3A;-webkit-appearance:auto;appearance:auto;padding:0}
 .sg-ok{width:64px;height:64px;border-radius:50%;background:#E1E9D8;color:var(--ok);font-size:34px;line-height:64px;margin:6px auto}
 .sg-bloc{background:#FBF6EF;border-radius:14px;padding:14px;margin:14px 0;font-size:15px;line-height:1.5}
+.releve .s,.recette .s{white-space:normal}
 #toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(var(--nav) + var(--sab) + 20px);z-index:100;background:var(--brun-f);color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
 #toast.vu{opacity:1;transform:translateX(-50%)}
 .connexion{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
@@ -309,7 +310,11 @@ const DEFAUT_PARAMS = {
   fiscal: { charges: 21.2, abattement: 50, parts: 2.5, autresRevenus: 0, coutKm: 0.3, allersRetours: 1 },
   mentionTVA: '', iban: '', mentionsFacture: '',
   msgDevis: 'Bonjour {prenom},\n\nVeuillez trouver ci-joint votre devis {numero} pour votre événement du {date}, d’un montant de {total} TTC.\n\nPour confirmer votre réservation, il vous suffit de me renvoyer le devis signé accompagné de l’acompte.\n\nJe reste à votre disposition pour toute question.\n\nBelle journée,\nMemoria Events',
-  relanceJours: 5,
+  relanceJours: 5, acompteJours: 2, declaration: 'trimestrielle', declarations: {}, lienAvis: '',
+  checklist: 'Borne photo\nImprimante + câbles\nKit papier (vérifier le stock)\nPied / trépied\nÉclairage\nAccessoires et panneaux\nRallonge et multiprise\nTablette / écran et chargeur\nModèle de cadre personnalisé chargé',
+  msgAcompte: 'Bonjour {prenom},\n\nMerci encore d’avoir signé votre devis pour votre événement du {date} !\n\nPour confirmer définitivement la réservation, il reste à régler l’acompte de {acompte} (par Wero, virement bancaire ou PayPal).\n\nN’hésitez pas à me dire si vous avez la moindre question.\n\nBelle journée,\nMemoria Events',
+  msgJ3: 'Bonjour {prenom},\n\nVotre événement approche ! Petit rappel pratique :\n\n• Installation du photobooth : {installation}\n• Lieu : {lieu}\n• Horaires : {horaires}\n\nMerci de prévoir une prise électrique à proximité et un espace d’environ 3 m × 3 m. Pensez aussi à préparer le chèque de caution, qui vous sera rendu à la récupération du matériel.\n\nÀ très vite,\nMemoria Events',
+  msgApres: 'Bonjour {prenom},\n\nMerci encore de nous avoir fait confiance pour votre événement ! Nous espérons que vous et vos invités avez passé un excellent moment.\n\nVous pouvez retrouver toutes vos photos ici :\n{galerie}\n\nSi vous avez apprécié notre photobooth, un petit avis nous aiderait énormément :\n{avis}\n\nÀ bientôt,\nMemoria Events',
   msgRelance: 'Bonjour {prenom},\n\nJe me permets de revenir vers vous concernant le devis que je vous ai envoyé pour votre événement du {date}. Avez-vous pu en prendre connaissance ?\n\nJe reste disponible pour toute question ou pour adapter la prestation à vos envies. Pour rappel, la date n’est définitivement réservée qu’à réception du devis signé et de l’acompte.\n\nBelle journée,\nMemoria Events',
   msgFacture: 'Bonjour {prenom},\n\nVeuillez trouver ci-joint la facture {numero} d’un montant de {total} TTC.\n\nMerci encore pour votre confiance !\n\nMemoria Events'
 };
@@ -529,7 +534,8 @@ function rendre() {
   else if (v === 'clients') app.innerHTML = vueListeClients();
   else if (v === 'stats') app.innerHTML = vueStats();
   else if (v === 'conso') app.innerHTML = vueConso();
-  else if (v === 'relances') app.innerHTML = vueRelances();
+  else if (v === 'relances' || v === 'afaire') app.innerHTML = vueAFaire();
+  else if (v === 'recettes') app.innerHTML = vueRecettes();
   else if (v === 'depenses') app.innerHTML = vueListeDepenses();
   else if (v === 'depense' && id) app.innerHTML = vueDepense(id);
   else if (v === 'reglages') app.innerHTML = vueReglages();
@@ -614,9 +620,9 @@ function vueAccueil() {
   let liste, titre;
   if (jourSel) { titre = 'Le ' + frDate(jourSel); liste = parJour[jourSel] || []; }
   else { titre = 'Prochains événements'; liste = evs.filter(d => d.evenement.date >= auj).sort((a, b) => a.evenement.date.localeCompare(b.evenement.date)).slice(0, 12); }
-  const al = alertesStock(), rel = devisARelancer();
+  const al = alertesStock(), af = aFaire(), nAf = nbAFaire(af);
   return `
-  ${rel.length ? `<a class="reco relance" href="#relances" style="display:block;text-decoration:none">🔔 <b>${rel.length} devis à relancer</b> : ${rel.slice(0, 3).map(d => esc(nomClient(d.client))).join(', ')}${rel.length > 3 ? '…' : ''} · Voir</a>` : ''}
+  ${nAf ? `<a class="reco relance" href="#afaire" style="display:block;text-decoration:none">🔔 <b>${nAf} chose${nAf > 1 ? 's' : ''} à faire</b> : ${[af.urssaf && 'déclaration URSSAF', af.materiel.length && 'matériel à préparer', af.j3.length && 'rappel J-3', af.acomptes.length && 'acompte en attente', af.relances.length && 'devis à relancer', af.apres.length && 'message après événement', af.cautions.length && 'caution à rendre'].filter(Boolean).join(', ')} · Voir</a>` : ''}
   ${al.length ? `<a class="reco alerte" href="#conso" style="display:block;text-decoration:none">⚠️ <b>Stock bas</b> : ${al.map(x => `${x.nom} (${x.alerte ? x.stock : Math.max(0, x.apres) + ' après les événements à venir'})`).join(', ')}</a>` : ''}
   <div class="stats">
     <div class="stat"><b>${euro(signesMois).replace(',00', '')}</b><span>Signé ce mois</span></div>
@@ -704,6 +710,7 @@ function vueDevis(id) {
     <div class="grille adapt">
       <label class="champ"><span>Type d’événement</span><select data-k="evenement.type"><option value=""></option>${TYPES_EVT.map(t => `<option ${t === brouillon.evenement.type ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
       ${champ('evenement.date', 'Date de l’événement', 'date')}
+      <div class="large" id="conflit"></div>
       ${champ('evenement.lieu', 'Lieu (adresse)', 'text', 'large')}
       ${champ('evenement.heureDebut', 'Début', 'time')}${champ('evenement.heureFin', 'Fin', 'time')}
       ${champ('evenement.miseDispo', 'Mise à disposition', 'datetime-local')}${champ('evenement.recuperation', 'Récupération', 'datetime-local')}
@@ -724,6 +731,7 @@ function vueDevis(id) {
     <div class="grille">${champ('remise', 'Remise (€)', 'number')}${champ('remiseMotif', 'Motif de la remise')}</div>
     ${champ('notes', 'Notes (apparaissent sur le devis)', 'textarea')}
   </div>
+  ${existe && estSigne(brouillon) ? blocSuivi() : ''}
 
   <div class="actions">
     <button class="btn large" data-act="sauverDevis">Enregistrer</button>
@@ -757,7 +765,28 @@ function majDevis() {
       <div class="pas"><button data-act="hs" data-v="-1">−</button><b>${+o.heuresSup || 0}</b><button data-act="hs" data-v="1">+</button></div></div>`;
   majRecap();
 }
+function majConflit() {
+  const z = $('#conflit'); if (!z) return;
+  const dt = brouillon.evenement?.date;
+  const autres = dt ? S.devis.filter(x => x.id !== brouillon.id && x.evenement?.date === dt && (estSigne(x) || x.statut === 'Envoyé')) : [];
+  const sig = autres.filter(estSigne), att = autres.filter(x => x.statut === 'Envoyé');
+  z.innerHTML = sig.length ? `<div class="reco alerte" style="margin:-2px 0 12px">⚠️ <b>Date déjà prise</b> : événement signé avec ${sig.map(x => esc(nomClient(x.client))).join(', ')} ce jour-là.</div>`
+    : att.length ? `<div class="reco" style="margin:-2px 0 12px;background:#F1E2CC;color:#7A4E22">Un autre devis est en attente pour cette date (${att.map(x => esc(nomClient(x.client))).join(', ')}).</div>` : '';
+}
+function blocSuivi() {
+  const d = brouillon, c = calcul(d), P = params(), f = S.factures.find(x => x.devisId === d.id), modes = ['Virement', 'Wero', 'PayPal', 'Espèces', 'Chèque'];
+  return `<div class="carte" id="suivi"><h2 style="margin-top:0">Suivi de l’événement</h2>
+    <div class="opt"><div class="l">Acompte reçu<small>${euro(c.acompte)}${d.acompteRecu?.ok && d.acompteRecu.date ? ' · le ' + frDate(d.acompteRecu.date) : ''}${f && f.acomptePaye ? ' · noté dans la facture' : ''}</small></div><input type="checkbox" data-k="acompteRecu.ok" data-auto="1" ${d.acompteRecu?.ok || (f && f.acomptePaye) ? 'checked' : ''} ${f ? 'disabled' : ''}></div>
+    ${!f ? `<label class="champ" style="margin-top:8px"><span>Mode de paiement de l’acompte</span><select data-k="acompteRecu.mode" data-auto="1"><option value=""></option>${modes.map(m => `<option ${m === d.acompteRecu?.mode ? 'selected' : ''}>${m}</option>`).join('')}</select></label>` : ''}
+    ${+P.caution > 0 ? `<div class="opt"><div class="l">Chèque de caution reçu<small>${euro(P.caution)}</small></div><input type="checkbox" data-k="caution.recue" data-auto="1" ${d.caution?.recue ? 'checked' : ''}></div>
+    <div class="opt"><div class="l">Chèque de caution rendu</div><input type="checkbox" data-k="caution.rendue" data-auto="1" ${d.caution?.rendue ? 'checked' : ''}></div>` : ''}
+    ${champ('evenement.galerie', 'Lien de la galerie photos (envoyé au client après l’événement)', 'url')}
+    <h3 style="font-size:19px;margin:14px 0 4px" id="checklist">Check-list matériel</h3>
+    ${checklistDevis(d).map(x => `<div class="opt"><div class="l">${esc(x.t)}</div><input type="checkbox" data-k="checklist.${x.k}" data-auto="1" ${(d.checklist || {})[x.k] ? 'checked' : ''}></div>`).join('')}
+  </div>`;
+}
 function majRecap() {
+  majConflit();
   const c = calcul(brouillon), km = +brouillon.km || 0;
   const a = $('#aideKm');
   if (a) a.textContent = km ? `Frais de déplacement : ${fraisKm(km) ? euro(fraisKm(km)) : 'offerts'} (barème par paliers, 30 premiers km offerts)` : 'Les 30 premiers kilomètres sont offerts.';
@@ -782,8 +811,11 @@ function validerDevis() {
     enregistrer('clients', c); d.clientId = c.id;
   }
   d.total = calcul(d).total;
+  if (d.acompteRecu) { if (d.acompteRecu.ok && !d.acompteRecu.date) { d.acompteRecu.date = aujourdhui(); d.acompteRecu.montant = calcul(d).acompte; } if (!d.acompteRecu.ok) { delete d.acompteRecu.date; } }
+  if (d.caution) { if (d.caution.recue && !d.caution.recueLe) d.caution.recueLe = aujourdhui(); if (d.caution.rendue && !d.caution.rendueLe) d.caution.rendueLe = aujourdhui(); }
   if (!S.devis.some(x => x.id === d.id) && S.devis.some(x => x.numero === d.numero)) d.numero = prochainNumero('D', S.devis);
   enregistrer('devis', clone(d));
+  if (d.statut === 'Réalisé' && !S.factures.some(f => f.devisId === d.id)) { const f = creerFacture(S.devis.find(x => x.id === d.id)); toast('Facture ' + f.numero + ' créée automatiquement'); }
   return true;
 }
 
@@ -794,8 +826,8 @@ function creerFacture(d) {
     id: uid(), numero: prochainNumero('F', S.factures), date: aujourdhui(), devisId: d.id, devisNumero: d.numero,
     clientId: d.clientId, client: clone(d.client), evenement: clone(d.evenement), lignes: c.lignes,
     formule: d.formule, options: clone(d.options || {}), km: d.km, supplementDeplacement: d.supplementDeplacement, remise: d.remise, remiseMotif: d.remiseMotif,
-    total: c.total, acompte: c.acompte, acomptePaye: false, acompteDate: '', soldePaye: false, soldeDate: '',
-    modePaiement: '', notes: '', statut: 'À payer'
+    total: c.total, acompte: c.acompte, acomptePaye: !!d.acompteRecu?.ok, acompteDate: d.acompteRecu?.ok ? d.acompteRecu.date || '' : '', modeAcompte: d.acompteRecu?.mode || '',
+    soldePaye: false, soldeDate: '', modePaiement: '', notes: '', statut: d.acompteRecu?.ok ? 'Acompte reçu' : 'À payer'
   };
   enregistrer('factures', f); return f;
 }
@@ -803,7 +835,8 @@ function vueListeFactures() {
   const l = [...S.factures].sort((a, b) => (b.numero || '').localeCompare(a.numero || ''));
   return `
   <div class="entete"><h1>Factures</h1></div>
-  <p class="aide" style="margin:-6px 0 12px">Une facture se crée depuis un devis (bouton « Créer la facture »).</p>
+  <p class="aide" style="margin:-6px 0 12px">Une facture se crée depuis un devis, ou toute seule quand tu passes l’événement en « Réalisé ».</p>
+  <a class="btn sec" style="width:100%;margin-bottom:12px" href="#recettes">📒 Livre des recettes</a>
   <div class="liste">${l.map(f => `
     <a class="item" href="#facture/${f.id}">
       <div class="gauche"><div class="t">${esc(nomClient(f.client))}</div>
@@ -832,7 +865,8 @@ function vueFacture(id) {
     ${champ('acompteDate', 'Date de l’acompte', 'date')}
     <div class="opt"><div class="l">Solde reçu<small>${euro(arrondi(f.total - f.acompte))}</small></div><input type="checkbox" data-k="soldePaye" ${f.soldePaye ? 'checked' : ''}></div>
     ${champ('soldeDate', 'Date du solde', 'date')}
-    <label class="champ"><span>Mode de paiement</span><select data-k="modePaiement"><option value=""></option>${['Virement', 'Espèces', 'Chèque', 'Carte bancaire', 'PayPal / Lydia'].map(m => `<option ${m === f.modePaiement ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+    <label class="champ"><span>Mode de paiement de l’acompte</span><select data-k="modeAcompte"><option value=""></option>${['Virement', 'Wero', 'PayPal', 'Espèces', 'Chèque'].map(m => `<option ${m === f.modeAcompte ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+    <label class="champ"><span>Mode de paiement du solde</span><select data-k="modePaiement"><option value=""></option>${['Virement', 'Wero', 'PayPal', 'Espèces', 'Chèque', 'Carte bancaire'].map(m => `<option ${m === f.modePaiement ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
     ${champ('notes', 'Notes (apparaissent sur la facture)', 'textarea')}
   </div>
   <div class="actions">
@@ -892,14 +926,169 @@ function vueClient(id) {
 let anneeStats = null;
 function paiementsFacture(f) {
   const p = [];
-  if (f.acomptePaye) p.push({ date: f.acompteDate || f.date, montant: +f.acompte || 0 });
-  if (f.soldePaye) p.push({ date: f.soldeDate || f.date, montant: arrondi((+f.total || 0) - (+f.acompte || 0)) });
+  if (f.acomptePaye) p.push({ date: f.acompteDate || f.date, montant: +f.acompte || 0, nature: 'Acompte', mode: f.modeAcompte || f.modePaiement || '' });
+  if (f.soldePaye) p.push({ date: f.soldeDate || f.date, montant: arrondi((+f.total || 0) - (+f.acompte || 0)), nature: f.acomptePaye ? 'Solde' : 'Paiement', mode: f.modePaiement || '' });
   return p;
 }
+// =====================================================================
+//   PAIEMENTS (acomptes reçus sur les devis + paiements des factures)
+// =====================================================================
+function paiementsDevis(d) {
+  const f = S.factures.find(x => x.devisId === d.id);
+  if (f) return paiementsFacture(f).map(p => Object.assign(p, { d, f }));
+  return d.acompteRecu?.ok && d.acompteRecu.date ? [{ date: d.acompteRecu.date, montant: +d.acompteRecu.montant || calcul(d).acompte, nature: 'Acompte', mode: d.acompteRecu.mode || '', d }] : [];
+}
+function tousPaiements() {
+  const r = [];
+  S.devis.forEach(d => r.push(...paiementsDevis(d)));
+  S.factures.filter(f => !f.devisId || !S.devis.some(d => d.id === f.devisId)).forEach(f => r.push(...paiementsFacture(f).map(p => Object.assign(p, { f }))));
+  return r.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+}
+const encaisseEntre = (debut, fin) => arrondi(tousPaiements().filter(p => p.date >= debut && p.date <= fin).reduce((s, p) => s + p.montant, 0));
+
+// =====================================================================
+//   LIVRE DES RECETTES
+// =====================================================================
+function lignesRecettes(an) {
+  return tousPaiements().filter(p => (p.date || '').startsWith(String(an))).map(p => {
+    const o = p.f || p.d;
+    return { date: p.date, client: nomClient(o.client), ref: p.f ? 'Facture ' + p.f.numero : 'Devis ' + p.d.numero, nature: p.nature || '', mode: p.mode || '', montant: p.montant };
+  });
+}
+function vueRecettes() {
+  const an = anneeStats || +aujourdhui().slice(0, 4), l = lignesRecettes(an), total = arrondi(l.reduce((s, x) => s + x.montant, 0));
+  return `
+  <button class="retour" data-act="retour" data-v="#stats">‹ Stats</button>
+  <div class="entete"><h1>Livre des recettes</h1>
+    <div class="annee"><button data-act="annee" data-v="-1" aria-label="Année précédente">‹</button><b>${an}</b><button data-act="annee" data-v="1" aria-label="Année suivante">›</button></div></div>
+  <p class="aide" style="margin:-6px 0 12px">Toutes les sommes encaissées dans l’année, dans l’ordre chronologique. Pense à indiquer le mode de paiement de chaque encaissement.</p>
+  <div class="carte"><div class="opt" style="border:0;padding:0"><div class="l">Total encaissé en ${an}<small>${l.length} encaissement${l.length > 1 ? 's' : ''}</small></div><b style="font-size:20px">${euro(total)}</b></div></div>
+  <div class="actions" style="margin-bottom:12px"><button class="btn sec" data-act="recettesPdf">Télécharger en PDF</button><button class="btn sec" data-act="recettesCsv">Télécharger pour Excel</button></div>
+  <div class="liste">${l.map(x => `<div class="item recette"><div class="gauche"><div class="t">${esc(x.client || '—')}</div>
+    <div class="s">${frDate(x.date)} · ${esc(x.ref)} · ${esc(x.nature)}${x.mode ? ' · ' + esc(x.mode) : ' · <span style="color:var(--alerte)">mode à préciser</span>'}</div></div>
+    <div class="droite">${euro(x.montant)}</div></div>`).join('') || '<div class="vide">Aucun encaissement enregistré cette année.</div>'}</div>`;
+}
+async function recettesPdf() {
+  const an = anneeStats || +aujourdhui().slice(0, 4), l = lignesRecettes(an), E = params().entreprise;
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(107, 79, 58);
+  doc.text(tx(`Livre des recettes ${an}`), 15, 20);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(62, 44, 32);
+  doc.text(tx([E.nom, E.siret ? 'SIRET ' + E.siret : '', lignesTexte(E.adresse).join(', ')].filter(Boolean).join(' · ')), 15, 27);
+  doc.autoTable({
+    startY: 33, margin: { left: 15, right: 15 },
+    head: [['Date', 'Client', 'Référence', 'Nature', 'Mode de paiement', 'Montant']],
+    body: l.map(x => [frDate(x.date), tx(x.client), tx(x.ref), tx(x.nature), tx(x.mode || '—'), tx(euro(x.montant))]),
+    foot: [['', '', '', '', 'Total', tx(euro(l.reduce((s, x) => s + x.montant, 0)))]],
+    styles: { fontSize: 9, cellPadding: 2.2 }, headStyles: { fillColor: [107, 79, 58] }, footStyles: { fillColor: [245, 237, 224], textColor: [62, 44, 32], fontStyle: 'bold' },
+    columnStyles: { 5: { halign: 'right' } }, alternateRowStyles: { fillColor: [251, 247, 241] }
+  });
+  telecharger(doc.output('blob'), `Livre des recettes ${an}.pdf`);
+}
+function recettesCsv() {
+  const an = anneeStats || +aujourdhui().slice(0, 4), l = lignesRecettes(an);
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lignes = [['Date', 'Client', 'Référence', 'Nature', 'Mode de paiement', 'Montant'].map(q).join(';'),
+    ...l.map(x => [frDate(x.date), x.client, x.ref, x.nature, x.mode, x.montant.toFixed(2).replace('.', ',')].map(q).join(';'))];
+  telecharger(new Blob(['\ufeff' + lignes.join('\r\n')], { type: 'text/csv;charset=utf-8' }), `Livre des recettes ${an}.csv`);
+}
+
+// =====================================================================
+//   DÉCLARATION URSSAF
+// =====================================================================
+function declarationEnAttente() {
+  if (!tousPaiements().length) return null;
+  const P = params(), auj = aujourdhui(), [a, m] = auj.split('-').map(Number), mens = P.declaration === 'mensuelle';
+  let debut, fin, libelle, cle;
+  if (mens) {
+    const d = new Date(a, m - 2, 1), y = d.getFullYear(), mo = d.getMonth() + 1;
+    debut = `${y}-${String(mo).padStart(2, '0')}-01`; fin = `${y}-${String(mo).padStart(2, '0')}-${new Date(y, mo, 0).getDate()}`;
+    libelle = `${MOIS[mo - 1]} ${y}`; cle = `M${y}-${mo}`;
+  } else {
+    if (![1, 4, 7, 10].includes(m)) return null; // la déclaration trimestrielle se fait en janvier, avril, juillet et octobre
+    let q = Math.floor((m - 1) / 3), y = a; if (q === 0) { q = 4; y = a - 1; }
+    const m1 = (q - 1) * 3 + 1, m3 = m1 + 2;
+    debut = `${y}-${String(m1).padStart(2, '0')}-01`; fin = `${y}-${String(m3).padStart(2, '0')}-${new Date(y, m3, 0).getDate()}`;
+    libelle = `${q === 1 ? '1er' : q + 'e'} trimestre ${y}`; cle = `T${y}-${q}`;
+  }
+  if ((P.declarations || {})[cle]) return null;
+  if (!tousPaiements().some(p => p.date <= fin)) return null; // activité pas encore commencée
+  const limite = `${auj.slice(0, 7)}-${new Date(a, m, 0).getDate()}`;
+  return { cle, libelle, debut, fin, montant: encaisseEntre(debut, fin), limite, mens };
+}
+
+// =====================================================================
+//   CHECK-LIST MATÉRIEL
+// =====================================================================
+const cleItem = t => 'k' + String(t).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '').slice(0, 30);
+function checklistDevis(d) {
+  const P = params(), F = FORMULES[d.formule] || { plus: [] }, o = d.options || {};
+  const l = lignesTexte(P.checklist);
+  if (o.livreOr || F.plus.includes('livreOr')) l.push('Livre d’or');
+  if (o.cle || F.plus.includes('cle')) l.push('Clé USB');
+  if (o.fond || F.plus.includes('fond')) l.push('Fond décoratif');
+  if (+o.animateur) l.push(`Animateur confirmé (${o.animateur} h)`);
+  return l.map(t => ({ t, k: cleItem(t) }));
+}
+const checklistFaite = d => checklistDevis(d).every(x => (d.checklist || {})[x.k]);
+
+// =====================================================================
+//   PAGE « À FAIRE »
+// =====================================================================
+function dateSignature(d) { return (d.reponse?.date || d.signe?.date || d.maj || d.date || '').slice(0, 10); }
+function aFaire() {
+  const auj = aujourdhui(), P = params();
+  const sig = S.devis.filter(estSigne);
+  const dans = (d, a, b) => d.evenement?.date && d.evenement.date >= plusJours(auj, a) && d.evenement.date <= plusJours(auj, b);
+  return {
+    relances: devisARelancer(),
+    acomptes: sig.filter(d => d.statut === 'Signé' && !d.acompteRecu?.ok && !S.factures.find(f => f.devisId === d.id && f.acomptePaye) && dateSignature(d) && plusJours(dateSignature(d), +P.acompteJours || 2) <= auj && (!d.acompteReporte || d.acompteReporte <= auj)),
+    j3: sig.filter(d => dans(d, 0, 3) && !d.msgJ3),
+    materiel: sig.filter(d => dans(d, 0, 2) && !checklistFaite(d)),
+    apres: sig.filter(d => dans(d, -30, -1) && !d.msgApres),
+    cautions: +P.caution > 0 ? sig.filter(d => d.caution?.recue && !d.caution?.rendue && d.evenement?.date && d.evenement.date < auj) : [],
+    urssaf: declarationEnAttente()
+  };
+}
+function nbAFaire(a) { return a.relances.length + a.acomptes.length + a.j3.length + a.materiel.length + a.apres.length + a.cautions.length + (a.urssaf ? 1 : 0); }
+function boutonsMessage(d, type) {
+  const tel = d.client?.telephone, mail = d.client?.email;
+  return `${tel ? `<button class="btn petit" data-act="envoyerMsg" data-v="${d.id}" data-type="${type}" data-mode="whatsapp">WhatsApp</button>` : ''}
+    ${mail ? `<button class="btn petit ${tel ? '' : 'large'}" data-act="envoyerMsg" data-v="${d.id}" data-type="${type}" data-mode="mail">E-mail</button>` : ''}`;
+}
+function vueAFaire() {
+  const a = aFaire(), auj = aujourdhui();
+  const titre = (t, n) => n ? `<h2>${t} <span class="badge">${n}</span></h2>` : '';
+  const carte = (d, sous, boutons) => `<div class="item releve"><div class="r-h"><div class="gauche"><a class="t" href="#devis/${d.id}" style="color:inherit;text-decoration:none">${esc(nomClient(d.client) || 'Sans nom')}</a><div class="s">${sous}</div></div></div><div class="actions">${boutons}</div></div>`;
+  const evt = d => d.evenement?.date ? 'Événement du ' + frDate(d.evenement.date) : '';
+  let h = `<button class="retour" data-act="retour" data-v="#accueil">‹ Agenda</button><div class="entete"><h1>À faire</h1></div>`;
+  if (a.urssaf) h += `<h2>Déclaration URSSAF</h2><div class="carte"><div class="opt" style="border:0;padding:0"><div class="l">Chiffre d’affaires à déclarer · ${esc(a.urssaf.libelle)}<small>À déclarer sur autoentrepreneur.urssaf.fr avant le ${frDate(a.urssaf.limite)}</small></div><b style="font-size:22px">${euro(a.urssaf.montant)}</b></div>
+    <div class="actions" style="margin-top:10px"><a class="btn sec" href="#recettes">Voir le détail</a><button class="btn" data-act="declare" data-v="${a.urssaf.cle}">C’est déclaré ✓</button></div></div>`;
+  h += titre('Préparer le matériel', a.materiel.length) + `<div class="liste">${a.materiel.map(d => carte(d, `${evt(d)} · check-list incomplète`, `<a class="btn large petit" href="#devis/${d.id}">Ouvrir la check-list</a>`)).join('')}</div>`;
+  h += titre('Message J-3 (rappel avant l’événement)', a.j3.length) + `<div class="liste">${a.j3.map(d => carte(d, evt(d), boutonsMessage(d, 'j3') + `<button class="btn sec petit large" data-act="ignorer" data-v="${d.id}" data-type="msgJ3">Ne pas envoyer</button>`)).join('')}</div>`;
+  h += titre('Acomptes en attente', a.acomptes.length) + `<div class="liste">${a.acomptes.map(d => carte(d, `${evt(d)} · signé le ${frDate(dateSignature(d))} · acompte ${euro(calcul(d).acompte)}`, boutonsMessage(d, 'acompte') + `<button class="btn sec petit" data-act="acompteRecu" data-v="${d.id}">Acompte reçu ✓</button><button class="btn sec petit" data-act="reporterAcompte" data-v="${d.id}">Plus tard</button>`)).join('')}</div>`;
+  h += titre('Devis à relancer', a.relances.length) + `<div class="liste">${a.relances.map(d => carte(d, `${evt(d)} · envoyé il y a ${joursDepuis(dernierContact(d))} jours`, `${d.client?.telephone ? `<button class="btn petit" data-act="relancer" data-v="${d.id}" data-mode="whatsapp">WhatsApp</button>` : ''}${d.client?.email ? `<button class="btn petit" data-act="relancer" data-v="${d.id}" data-mode="mail">E-mail</button>` : ''}<button class="btn sec petit" data-act="reporter" data-v="${d.id}">Plus tard (+3 j)</button><button class="btn sec petit" data-act="pasRelance" data-v="${d.id}">Ne pas relancer</button>`)).join('')}</div>`;
+  h += titre('Après l’événement : photos et avis', a.apres.length) + `<div class="liste">${a.apres.map(d => carte(d, `${evt(d)}${d.evenement?.galerie ? '' : ' · <span style="color:var(--alerte)">ajoute le lien de la galerie dans le devis</span>'}`, boutonsMessage(d, 'apres') + `<button class="btn sec petit large" data-act="ignorer" data-v="${d.id}" data-type="msgApres">Ne pas envoyer</button>`)).join('')}</div>`;
+  h += titre('Chèques de caution à rendre', a.cautions.length) + `<div class="liste">${a.cautions.map(d => carte(d, `${evt(d)} · caution ${euro(params().caution)}`, `<button class="btn sec petit large" data-act="cautionRendue" data-v="${d.id}">Caution rendue ✓</button>`)).join('')}</div>`;
+  if (!nbAFaire(a)) h += '<div class="vide">Tout est à jour 🎉</div>';
+  return h;
+}
+function envoyerMessage(id, type, mode) {
+  const d = S.devis.find(x => x.id === id); if (!d) return;
+  const P = params(), modele = { j3: P.msgJ3, apres: P.msgApres, acompte: P.msgAcompte }[type];
+  const msg = message(modele, d), sujet = { j3: 'Votre événement approche', apres: 'Merci pour votre événement', acompte: 'Votre réservation' }[type] + ' – ' + (P.entreprise.nom || 'Memoria Events');
+  if (mode === 'whatsapp') window.open(`https://wa.me/${telWa(d.client.telephone)}?text=${encodeURIComponent(msg)}`, '_blank');
+  else location.href = `mailto:${encodeURIComponent(d.client.email)}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(msg)}`;
+  if (type === 'j3') d.msgJ3 = new Date().toISOString();
+  if (type === 'apres') d.msgApres = new Date().toISOString();
+  if (type === 'acompte') { d.acompteRappels = [...(d.acompteRappels || []), new Date().toISOString()]; d.acompteReporte = plusJours(aujourdhui(), 3); }
+  enregistrer('devis', d); setTimeout(rendre, 300);
+}
+
 // Franchise en base de TVA — prestations de services (seuils 2026, à vérifier chaque année)
 const TVA_SEUIL = 37500, TVA_MAJORE = 41250;
 function caEncaisseAnnee(an) {
-  return arrondi(S.factures.flatMap(paiementsFacture).filter(p => (p.date || '').startsWith(String(an))).reduce((s, p) => s + p.montant, 0));
+  return arrondi(tousPaiements().filter(p => (p.date || '').startsWith(String(an))).reduce((s, p) => s + p.montant, 0));
 }
 function etatTVA(an, ca, reste) {
   const prec = caEncaisseAnnee(an - 1), proj = arrondi(ca + reste);
@@ -927,7 +1116,7 @@ function vueStats() {
   const an = anneeStats || +aujourdhui().slice(0, 4), A = String(an);
   const signes = S.devis.filter(d => estSigne(d) && (d.evenement?.date || d.date || '').startsWith(A));
   const caSigne = arrondi(signes.reduce((s, d) => s + (+d.total || 0), 0));
-  const paiements = S.factures.flatMap(paiementsFacture).filter(p => (p.date || '').startsWith(A));
+  const paiements = tousPaiements().filter(p => (p.date || '').startsWith(A));
   const caEncaisse = arrondi(paiements.reduce((s, p) => s + p.montant, 0));
   const deps = depensesAnnee(an), totalDep = arrondi(deps.reduce((s, x) => s + (+x.montant || 0), 0)), benef = arrondi(caEncaisse - totalDep);
   const chargesAn = arrondi(caEncaisse * (+params().fiscal.charges || 0) / 100), impotAn = arrondi(impotActivite(caEncaisse));
@@ -935,8 +1124,7 @@ function vueStats() {
   const parCat = {}; deps.forEach(x => { const k = (x.categorie || 'Autre').split(' (')[0]; parCat[k] = (parCat[k] || 0) + (+x.montant || 0); });
   const mD = Array(12).fill(0); deps.forEach(x => { mD[+x.date.slice(5, 7) - 1] += +x.montant || 0; });
   const reste = arrondi(signes.reduce((s, d) => {
-    const f = S.factures.find(x => x.devisId === d.id);
-    return s + Math.max(0, (+d.total || 0) - (f ? paiementsFacture(f).reduce((t, p) => t + p.montant, 0) : 0));
+    return s + Math.max(0, (+d.total || 0) - paiementsDevis(d).reduce((t, p) => t + p.montant, 0));
   }, 0));
   const tva = etatTVA(an, caEncaisse, reste);
   const nb = signes.length, panier = nb ? arrondi(caSigne / nb) : 0;
@@ -987,7 +1175,7 @@ function vueStats() {
     </div>
   </div>
   ${blocTVA(tva, an)}
-  <div class="actions" style="margin-bottom:12px"><a class="btn sec" href="#depenses">Voir les dépenses</a><button class="btn" data-act="nouvelleDepense">＋ Dépense</button></div>
+  <div class="actions" style="margin-bottom:12px"><a class="btn sec" href="#recettes">📒 Livre des recettes</a><a class="btn sec" href="#afaire">Déclaration URSSAF</a></div>
   <div class="stats" style="grid-template-columns:repeat(2,1fr)">
     <div class="stat"><b>${euro(caSigne)}</b><span>CA signé (événements ${an})</span></div>
     <div class="stat"><b>${euro(reste)}</b><span>Reste à encaisser</span></div>
@@ -1257,7 +1445,15 @@ function vueReglages() {
   <div class="carte"><h2 style="margin-top:0">Messages d’envoi</h2>
     <p class="aide" style="margin:-4px 0 12px">Mots remplacés automatiquement : {prenom} {nom} {numero} {total} {date}</p>
     ${champ('msgDevis', 'Message avec un devis', 'textarea')}${champ('msgFacture', 'Message avec une facture', 'textarea')}
-    ${champ('relanceJours', 'Proposer une relance après (jours)', 'number')}${champ('msgRelance', 'Message de relance', 'textarea')}</div>
+    ${champ('relanceJours', 'Proposer une relance après (jours)', 'number')}${champ('msgRelance', 'Message de relance', 'textarea')}
+    ${champ('acompteJours', 'Rappel d’acompte après la signature (jours)', 'number')}${champ('msgAcompte', 'Message de rappel d’acompte ({acompte} = montant)', 'textarea')}
+    ${champ('msgJ3', 'Message J-3 ({installation}, {lieu}, {horaires})', 'textarea')}
+    ${champ('msgApres', 'Message après l’événement ({galerie}, {avis})', 'textarea')}
+    ${champ('lienAvis', 'Lien pour laisser un avis Google', 'url')}</div>
+  <div class="carte"><h2 style="margin-top:0">Check-list matériel</h2>
+    ${champ('checklist', 'Une ligne par élément (livre d’or, clé USB, fond et animateur s’ajoutent selon les options)', 'textarea')}</div>
+  <div class="carte"><h2 style="margin-top:0">URSSAF</h2>
+    <label class="champ"><span>Fréquence de déclaration</span><select data-k="declaration">${['trimestrielle', 'mensuelle'].map(x => `<option ${x === brouillon.declaration ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
   <button class="btn" style="width:100%" data-act="sauverParams">Enregistrer les réglages</button>
   <div class="carte" style="margin-top:16px"><h2 style="margin-top:0">Connexion</h2>
     <p class="aide" style="margin-top:0">${CFG.local ? 'Mode essai : les données sont seulement sur cet appareil.' : 'Relié au classeur Google Sheets.'}</p>
@@ -1749,7 +1945,11 @@ const ACT_SIGNER = {
 function message(modele, o) {
   const date = o.evenement?.date ? frDate(o.evenement.date) : '';
   return String(modele || '').replace(/\{prenom\}/g, o.client?.prenom || nomClient(o.client)).replace(/\{nom\}/g, o.client?.nom || '')
-    .replace(/\{numero\}/g, o.numero).replace(/\{total\}/g, euro(o.total)).replace(/\{date\}/g, date);
+    .replace(/\{numero\}/g, o.numero).replace(/\{total\}/g, euro(o.total)).replace(/\{date\}/g, date)
+    .replace(/\{acompte\}/g, () => euro(calcul(o).acompte)).replace(/\{lieu\}/g, o.evenement?.lieu || 'à confirmer')
+    .replace(/\{installation\}/g, frDT(o.evenement?.miseDispo) || 'horaire à confirmer')
+    .replace(/\{horaires\}/g, o.evenement?.heureDebut || o.evenement?.heureFin ? `${(o.evenement.heureDebut || '?').replace(':', 'h')} – ${(o.evenement.heureFin || '?').replace(':', 'h')}` : 'à confirmer')
+    .replace(/\{galerie\}/g, o.evenement?.galerie || '(lien de la galerie)').replace(/\{avis\}/g, params().lienAvis || '');
 }
 function telecharger(blob, nom) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom;
@@ -1767,7 +1967,7 @@ function joursDepuis(s) { return Math.round((new Date(aujourdhui() + 'T12:00:00'
 function vueRelances() {
   const l = devisARelancer();
   return `
-  <button class="retour" data-act="retour" data-v="#accueil">‹ Agenda</button>
+  <button class="retour" data-act="retour" data-v="#afaire">‹ À faire</button>
   <div class="entete"><h1>Relances</h1></div>
   <p class="aide" style="margin:-6px 0 12px">Devis envoyés sans réponse depuis ${+params().relanceJours || 5} jours ou plus. Le message de relance se règle dans Réglages.</p>
   <div class="liste">${l.map(d => {
@@ -1934,7 +2134,8 @@ const ACT = {
     effacer('clients', brouillon.id); toast('Client supprimé'); aller('#clients');
   },
   sauverParams: () => {
-    ['acompte', 'validite', 'relanceJours'].forEach(k => brouillon[k] = +brouillon[k] || DEFAUT_PARAMS[k]);
+    ['acompte', 'validite', 'relanceJours', 'acompteJours'].forEach(k => brouillon[k] = +brouillon[k] || DEFAUT_PARAMS[k]);
+    delete brouillon.declarations; if (S.params && S.params.declarations) brouillon.declarations = S.params.declarations;
     brouillon.caution = brouillon.caution === '' ? 0 : (+brouillon.caution || 0);
     Object.keys(brouillon.prix).forEach(k => brouillon.prix[k] = +brouillon.prix[k] || 0);
     Object.keys(brouillon.fiscal).forEach(k => brouillon.fiscal[k] = +brouillon.fiscal[k] || 0);
@@ -1963,6 +2164,14 @@ const ACT = {
     try { await navigator.clipboard.writeText(l); toast('Lien copié : tu peux le coller dans un SMS ou un message'); }
     catch (e) { prompt('Lien de signature :', l); }
   },
+  envoyerMsg: el => envoyerMessage(el.dataset.v, el.dataset.type, el.dataset.mode),
+  ignorer: el => { const d = S.devis.find(x => x.id === el.dataset.v); d[el.dataset.type] = 'ignoré'; enregistrer('devis', d); rendre(); },
+  acompteRecu: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.acompteRecu = { ok: true, date: aujourdhui(), montant: calcul(d).acompte, mode: '' }; enregistrer('devis', d); toast('Acompte noté ✓ (précise le mode dans le devis)'); rendre(); },
+  reporterAcompte: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.acompteReporte = plusJours(aujourdhui(), 3); enregistrer('devis', d); rendre(); },
+  cautionRendue: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.caution = Object.assign(d.caution || {}, { rendue: true, rendueLe: aujourdhui() }); enregistrer('devis', d); toast('Caution rendue ✓'); rendre(); },
+  declare: el => { const p = clone(S.params || {}); p.declarations = Object.assign(p.declarations || {}, { [el.dataset.v]: aujourdhui() }); enregistrerParams(p); toast('Déclaration notée ✓'); rendre(); },
+  recettesPdf: () => recettesPdf(),
+  recettesCsv: () => recettesCsv(),
   annee: el => { anneeStats = (anneeStats || +aujourdhui().slice(0, 4)) + (+el.dataset.v); rendre(); },
   sauvegarde: () => telecharger(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }), `memoria-sauvegarde-${aujourdhui()}.json`)
 };
@@ -1993,6 +2202,7 @@ function surSaisie(ev) {
   ecrireChemin(brouillon, k, v);
   if (typeBrouillon === 'devis' && k === 'statut' && v === 'Envoyé' && !brouillon.envoyeLe) brouillon.envoyeLe = new Date().toISOString();
   if (typeBrouillon === 'devis') majRecap();
+  if (typeBrouillon === 'devis' && el.dataset.auto && ev.type === 'change') { validerDevis(); const y = window.scrollY; rendre(); window.scrollTo(0, y); }
 }
 document.addEventListener('input', surSaisie);
 document.addEventListener('change', surSaisie);
