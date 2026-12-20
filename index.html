@@ -1038,17 +1038,30 @@ function regleAnnulation(d) {
   return { jours, code: 'totalite', texte: `Annulation moins de 7 jours avant : la totalité de la prestation (${euro(total)}) est due. Une facture est créée pour encaisser le solde.`, garde: total, rembourse: 0 };
 }
 function blocAnnulation(d) {
-  const a = d.annulation;
-  if (d.statut === 'Annulé' && a) return `<div class="reco alerte">✗ <b>Événement annulé</b> le ${frDate(a.date)} (J-${a.jours}). ${esc(a.texte)}
-    ${+a.montantRembourse > 0 ? (a.rembourse ? `<br>✓ Remboursé le ${frDate(a.rembourseDate)}${a.modeRemboursement ? ' (' + esc(a.modeRemboursement) + ')' : ''}.` : `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><select id="annMode" style="flex:1;min-width:140px"><option value="">Mode de remboursement</option>${['Virement', 'Wero', 'PayPal', 'Espèces', 'Chèque'].map(m => `<option>${m}</option>`).join('')}</select><button class="btn petit" data-act="rembourseAnnulation">Remboursé ✓</button></div>`) : ''}</div>`;
-  if (!estSigne(d) || d.complementDe) return '';
-  if (annulOuvert !== d.id) return '';
-  const r = regleAnnulation(d);
-  return `<div class="carte" style="border:1.5px solid #E3BFB4"><h2 style="margin-top:0">Annuler l’événement</h2>
-    <p>${d.evenement?.date ? `Événement dans <b>${r.jours} jour${r.jours > 1 ? 's' : ''}</b>. ` : ''}${esc(r.texte)}</p>
-    <p class="aide">Selon tes CGP. Le devis passe en « Annulé », l’événement sort de l’agenda et des stats${S.factures.some(f => f.devisId === d.id && !f.avoir) ? ', et un avoir est créé pour la facture' : ''}.</p>
-    <div class="actions"><button class="btn sec" data-act="fermerAnnulation">Ne rien faire</button><button class="btn danger" data-act="confirmerAnnulation">Confirmer l’annulation</button></div></div>`;
+  const a = d.annulation, enregistre = S.devis.find(x => x.id === d.id);
+  if (!enregistre || d.complementDe) return '';
+  const aRegler = enregistre.statut === 'Annulé' && !a;
+  if (enregistre.statut === 'Annulé' && a && annulOuvert !== d.id) return `<div class="reco alerte">✗ <b>Événement annulé</b> le ${frDate(a.date)} (J-${a.jours}). ${esc(a.texte)}
+    ${+a.montantRembourse > 0 ? (a.rembourse ? `<br>✓ Remboursé le ${frDate(a.rembourseDate)}${a.modeRemboursement ? ' (' + esc(a.modeRemboursement) + ')' : ''}.` : `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><select id="annMode" style="flex:1;min-width:140px"><option value="">Mode de remboursement</option>${['Virement', 'Wero', 'PayPal', 'Espèces', 'Chèque'].map(m => `<option>${m}</option>`).join('')}</select><button class="btn petit" data-act="rembourseAnnulation">Remboursé ✓</button></div>`) : ''}
+    ${a.rembourse ? '' : '<div style="margin-top:8px"><button class="btn petit sec" data-act="ouvrirAnnulation">Modifier le règlement</button></div>'}</div>`;
+  if (!aRegler && annulOuvert !== d.id) return '';
+  if (!aRegler && enregistre.statut !== 'Annulé' && !estSigne(enregistre)) return '';
+  const r = regleAnnulation(enregistre), recu = acompteEncaisse(enregistre), c = calcul(enregistre);
+  const choix = annulChoix && annulChoix.id === d.id ? annulChoix : { id: d.id, code: (a && a.code) || r.code, montant: a && a.code === 'rembourse' ? +a.montantRembourse : (recu || c.acompte) };
+  annulChoix = choix;
+  const opt = (code, titre, detail) => `<label class="opt" style="cursor:pointer;align-items:flex-start;gap:10px"><input type="radio" name="annCode" value="${code}" ${choix.code === code ? 'checked' : ''} data-act="annulCode" style="margin-top:3px;width:20px;height:20px;min-height:0;padding:0;flex:none;appearance:auto;-webkit-appearance:radio;accent-color:#6B4F3A">
+    <div class="l" style="flex:1">${titre}${code === r.code ? ' <small style="display:inline;color:var(--brun)">· selon tes CGP</small>' : ''}<small>${detail}</small></div></label>`;
+  return `<div class="carte" style="border:1.5px solid #E3BFB4"><h2 style="margin-top:0">${aRegler ? 'Régler l’annulation' : 'Annuler l’événement'}</h2>
+    <p>${enregistre.evenement?.date ? `Événement ${r.jours >= 0 ? `dans <b>${r.jours} jour${r.jours > 1 ? 's' : ''}</b>` : 'déjà passé'}. ` : ''}${esc(r.texte)}</p>
+    ${recu ? `<p class="aide">Acompte noté comme reçu : ${euro(recu)}.</p>` : `<p class="aide" style="color:var(--alerte)">L’acompte n’a pas été noté comme reçu. S’il a bien été payé, indique le montant ci-dessous.</p>`}
+    ${opt('rembourse', 'Rembourser l’acompte', 'Annulation plus de 30 jours avant. Le remboursement s’affichera dans « À faire » jusqu’à ce que tu le notes comme fait.')}
+    ${choix.code === 'rembourse' ? `<label class="champ" style="margin:4px 0 10px 30px"><span>Montant à rembourser (€)</span><input type="number" id="annMontant" value="${choix.montant || ''}" step="0.01" min="0"></label>` : ''}
+    ${opt('conserve', 'Garder l’acompte', `Annulation moins de 30 jours avant. Rien à rembourser${recu ? `, les ${euro(recu)} restent acquis` : ''}.`)}
+    ${opt('totalite', 'Faire payer la totalité', `Annulation moins de 7 jours avant. Une facture de ${euro(c.total)} est créée pour encaisser le solde.`)}
+    <p class="aide">Le devis passe en « Annulé », l’événement sort de l’agenda et des stats${S.factures.some(f => f.devisId === d.id && !f.avoir) ? ', et un avoir est créé pour la facture si besoin' : ''}.</p>
+    <div class="actions">${aRegler ? '' : '<button class="btn sec" data-act="fermerAnnulation">Ne rien faire</button>'}<button class="btn danger" data-act="confirmerAnnulation">${aRegler || a ? 'Valider le règlement' : 'Confirmer l’annulation'}</button></div></div>`;
 }
+let annulChoix = null;
 let annulOuvert = null;
 function tousPaiements() {
   const r = [];
@@ -2529,16 +2542,26 @@ const ACT = {
   sauverFacture: () => sauverFactureBrouillon(false),
   complement: el => { const c = creerComplement(S.devis.find(x => x.id === el.dataset.v)); toast('Devis complémentaire ' + c.numero + ' créé'); aller('#devis/' + c.id); },
   copierDemande: async () => { const l = lienDemande(); try { await navigator.clipboard.writeText(l); toast('Lien copié'); } catch (e) { prompt('Lien de ta page :', l); } },
-  ouvrirAnnulation: () => { annulOuvert = brouillon.id; const y = window.scrollY; rendre(); window.scrollTo(0, y); setTimeout(() => document.querySelector('[data-act=confirmerAnnulation]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); },
-  fermerAnnulation: () => { annulOuvert = null; rendre(); },
+  ouvrirAnnulation: () => { annulOuvert = brouillon.id; annulChoix = null; const y = window.scrollY; rendre(); window.scrollTo(0, y); setTimeout(() => document.querySelector('[data-act=confirmerAnnulation]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); },
+  fermerAnnulation: () => { annulOuvert = null; annulChoix = null; rendre(); },
+  annulCode: el => { if (annulChoix) { annulChoix.code = el.value; const m = $('#annMontant'); if (m) annulChoix.montant = +m.value || 0; } const y = window.scrollY; rendre(); window.scrollTo(0, y); },
   confirmerAnnulation: () => {
-    const d = S.devis.find(x => x.id === brouillon.id), r = regleAnnulation(d);
+    const d = S.devis.find(x => x.id === brouillon.id), r = regleAnnulation(d), c = calcul(d), dejaAnnule = !!d.annulation;
+    const ch = annulChoix && annulChoix.id === d.id ? annulChoix : { code: r.code, montant: acompteEncaisse(d) };
+    const m = $('#annMontant'); if (m) ch.montant = +m.value || 0;
+    const recu = acompteEncaisse(d);
+    const textes = {
+      rembourse: `Acompte remboursé au client (${euro(ch.montant || 0)}).`,
+      conserve: `L’acompte${recu ? ` (${euro(recu)})` : ''} reste acquis.`,
+      totalite: `La totalité de la prestation (${euro(c.total)}) est due.`
+    };
+    const garde = ch.code === 'totalite' ? c.total : ch.code === 'conserve' ? recu : 0;
     d.statut = 'Annulé';
-    d.annulation = { date: aujourdhui(), jours: r.jours, code: r.code, texte: r.texte, montantRembourse: r.rembourse, rembourse: false };
+    d.annulation = { date: (d.annulation && d.annulation.date) || aujourdhui(), jours: r.jours, code: ch.code, texte: textes[ch.code], montantRembourse: ch.code === 'rembourse' ? arrondi(+ch.montant || 0) : 0, rembourse: false };
     let f = S.factures.find(x => x.devisId === d.id && !x.avoir);
-    if (r.code === 'totalite' && !f) { f = creerFacture(d); f.notes = 'Annulation moins de 7 jours avant l’événement : totalité due (conditions générales).'; enregistrer('factures', f); }
-    else if (f) { const m = arrondi(f.total - r.garde); if (m > 0) creerAvoir(f, m, 'Annulation de l’événement le ' + frDate(aujourdhui()), 'devis'); }
-    enregistrer('devis', d); annulOuvert = null; toast('Événement annulé'); rendre();
+    if (ch.code === 'totalite' && !f) { f = creerFacture(d); f.notes = 'Annulation de l’événement : totalité due (conditions générales).'; enregistrer('factures', f); }
+    else if (f && !dejaAnnule) { const mt = arrondi(f.total - garde); if (mt > 0) creerAvoir(f, mt, 'Annulation de l’événement le ' + frDate(aujourdhui()), 'devis'); }
+    enregistrer('devis', d); annulOuvert = null; annulChoix = null; toast(dejaAnnule ? 'Règlement mis à jour' : 'Événement annulé'); rendre();
   },
   rembourseAnnulation: () => { const d = S.devis.find(x => x.id === brouillon.id); d.annulation = Object.assign(d.annulation, { rembourse: true, rembourseDate: aujourdhui(), modeRemboursement: $('#annMode')?.value || '' }); enregistrer('devis', d); toast('Remboursement noté ✓'); rendre(); },
   creerAvoir: () => {
@@ -2627,6 +2650,7 @@ function surSaisie(ev) {
   }
   const k = el.dataset.k; if (!k || !brouillon) return;
   const v = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? '' : +el.value) : el.value;
+  if (typeBrouillon === 'devis' && k === 'statut' && v === 'Annulé' && estSigne(brouillon) && !brouillon.annulation && !brouillon.complementDe && S.devis.some(x => x.id === brouillon.id)) { el.value = brouillon.statut; ACT.ouvrirAnnulation(); return; }
   ecrireChemin(brouillon, k, v);
   if (typeBrouillon === 'devis' && k === 'statut' && v === 'Envoyé' && !brouillon.envoyeLe) brouillon.envoyeLe = new Date().toISOString();
   if (typeBrouillon === 'devis') majRecap();
