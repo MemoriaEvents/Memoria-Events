@@ -461,8 +461,8 @@ function calcul(d) {
   if (+o.heuresSup > 0) L.push({ designation: 'Heures supplémentaires', detail: `${o.heuresSup} × ${euro(P.heureSup)}`, montant: o.heuresSup * (+P.heureSup || 0) });
   const km = +d.km || 0, sup = +d.supplementDeplacement || 0;
   if (km > 0 || sup > 0) {
-    const f = fraisKm(km), det = [];
-    if (km) det.push(`${String(km).replace('.', ',')} km aller (30 premiers km offerts)`);
+    const nt = nbTrajets(d), f = fraisKm(km) * nt, det = [];
+    if (km) det.push(`${String(km).replace('.', ',')} km aller${nt > 1 ? ` × ${nt} trajets (installation et récupération)` : ''} (30 premiers km offerts)`);
     if (sup) det.push(`dont supplément ${euro(sup)}`);
     L.push({ designation: 'Frais de déplacement', detail: det.join(' · '), montant: f + sup });
   }
@@ -492,8 +492,15 @@ function impotActivite(caAnnuel) {
   const imposable = caAnnuel * (1 - (+f.abattement || 0) / 100);
   return Math.max(0, impot(autres + imposable, f.parts) - impot(autres, f.parts));
 }
+// nombre d'allers-retours facturés : 2 en autonomie (installation + récupération), 1 si un membre de l'équipe reste sur place
+// (les devis créés avant cette règle gardent 1 trajet pour que leur prix ne change pas)
+function nbTrajets(d) {
+  if (d.trajets === undefined || d.trajets === null) return 1;
+  if (d.trajets === 'auto' || d.trajets === '') return +(d.options || {}).animateur ? 1 : 2;
+  return Math.max(1, +d.trajets || 1);
+}
 function carburant(d) {
-  const f = params().fiscal, km = (+d.km || 0) * 2 * (+f.allersRetours || 1);
+  const f = params().fiscal, km = (+d.km || 0) * 2 * (d.trajets === undefined ? (+f.allersRetours || 1) : nbTrajets(d));
   return arrondi(km * (f.coutKm === '' || f.coutKm == null ? 0.3 : +f.coutKm));
 }
 // estimation du net pour une prestation
@@ -665,7 +672,7 @@ function nouveauDevis(client, date) {
     clientId: client ? client.id : '', client: client ? clientInfos(client) : { prenom: '', nom: '', telephone: '', email: '', adresse: '' },
     evenement: { type: '', date: date || '', lieu: '', heureDebut: '', heureFin: '', miseDispo: '', recuperation: '' },
     formule: 'ESSENTIEL', options: { animateur: 0, livreOr: false, cle: false, fond: false, heuresSup: 0 },
-    km: '', supplementDeplacement: '', remise: '', remiseMotif: '', notes: '', total: 0
+    km: '', trajets: 'auto', supplementDeplacement: '', remise: '', remiseMotif: '', notes: '', total: 0
   };
 }
 const clientInfos = c => ({ prenom: c.prenom || '', nom: c.nom || '', telephone: c.telephone || '', email: c.email || '', adresse: c.adresse || '' });
@@ -728,7 +735,9 @@ function vueDevis(id) {
       <button class="btn sec" data-act="distance" style="margin-bottom:0">Calculer</button>
     </div>
     <p class="aide" id="aideKm"></p>
-    <div class="grille" style="margin-top:12px">${champ('supplementDeplacement', 'Supplément éventuel (€)', 'number')}</div>
+    <div class="grille" style="margin-top:12px">
+      <label class="champ"><span>Trajets facturés</span><select data-k="trajets">${[['auto', 'Automatique'], ['1', '1 aller-retour'], ['2', '2 allers-retours']].map(([v, l]) => `<option value="${v}" ${String(brouillon.trajets ?? '1') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${champ('supplementDeplacement', 'Supplément (péage, parking…) (€)', 'number')}</div>
     <div class="grille">${champ('remise', 'Remise (€)', 'number')}${champ('remiseMotif', 'Motif de la remise')}</div>
     ${champ('notes', 'Notes (apparaissent sur le devis)', 'textarea')}
   </div>
@@ -791,13 +800,15 @@ function majRecap() {
   majConflit();
   const c = calcul(brouillon), km = +brouillon.km || 0;
   const a = $('#aideKm');
-  if (a) a.textContent = km ? `Frais de déplacement : ${fraisKm(km) ? euro(fraisKm(km)) : 'offerts'} (barème par paliers, 30 premiers km offerts)` : 'Les 30 premiers kilomètres sont offerts.';
+  const nt = nbTrajets(brouillon);
+  if (a) a.textContent = (km ? `Frais de déplacement : ${fraisKm(km) ? euro(fraisKm(km)) + (nt > 1 ? ` × ${nt} trajets = ${euro(fraisKm(km) * nt)}` : '') : 'offerts'} (barème par paliers, 30 premiers km offerts). ` : 'Les 30 premiers kilomètres sont offerts. ')
+    + (brouillon.trajets === 'auto' ? (nt > 1 ? 'Automatique : 2 trajets car location en autonomie (installation puis récupération).' : 'Automatique : 1 trajet car l’animateur reste sur place.') : '');
   $('#recap').innerHTML = `
     <div class="tot"><span>Total TTC</span><b>${euro(c.total)}</b></div>
     <details><summary>Acompte ${params().acompte} % : ${euro(c.acompte)} · Solde : ${euro(c.solde)} ▾</summary>
     ${c.lignes.map(l => `<div class="lg"><span>${esc(l.designation)}</span><span>${euro(l.montant)}</span></div>`).join('')}
     ${(() => { const n = netPrestation(brouillon), f = params().fiscal; return `
-    <div class="lg" style="margin-top:6px"><span>Coût kilométrique (${String((+brouillon.km || 0) * 2 * (+f.allersRetours || 1)).replace('.', ',')} km × ${String(f.coutKm).replace('.', ',')} €)</span><span>- ${euro(n.carb)}</span></div>
+    <div class="lg" style="margin-top:6px"><span>Coût kilométrique (${String((+brouillon.km || 0) * 2 * (brouillon.trajets === undefined ? (+f.allersRetours || 1) : nbTrajets(brouillon))).replace('.', ',')} km × ${String(f.coutKm).replace('.', ',')} €)</span><span>- ${euro(n.carb)}</span></div>
     <div class="lg"><span>Charges sociales (${String(f.charges).replace('.', ',')} %)</span><span>- ${euro(n.charges)}</span></div>
     <div class="lg"><span>Impôt estimé</span><span>- ${euro(n.impot)}</span></div>
     <div class="lg" style="font-weight:600;color:#fff"><span>Net estimé pour toi</span><span>${euro(n.net)}</span></div>`; })()}</details>
@@ -827,7 +838,7 @@ function creerFacture(d) {
   const f = {
     id: uid(), numero: prochainNumero('F', S.factures), date: aujourdhui(), devisId: d.id, devisNumero: d.numero,
     clientId: d.clientId, client: clone(d.client), evenement: clone(d.evenement), lignes: c.lignes,
-    formule: d.formule, options: clone(d.options || {}), km: d.km, supplementDeplacement: d.supplementDeplacement, remise: d.remise, remiseMotif: d.remiseMotif,
+    formule: d.formule, options: clone(d.options || {}), km: d.km, trajets: d.trajets, supplementDeplacement: d.supplementDeplacement, remise: d.remise, remiseMotif: d.remiseMotif,
     total: c.total, acompte: c.acompte, acomptePaye: !!d.acompteRecu?.ok, acompteDate: d.acompteRecu?.ok ? d.acompteRecu.date || '' : '', modeAcompte: d.acompteRecu?.mode || '',
     soldePaye: false, soldeDate: '', modePaiement: '', notes: '', statut: d.acompteRecu?.ok ? 'Acompte reçu' : 'À payer'
   };
@@ -1775,8 +1786,8 @@ function lignesPDF(o, regrouper) {
   if (+op.heuresSup > 0) L.push({ t: `Heure${op.heuresSup > 1 ? 's' : ''} supplémentaire${op.heuresSup > 1 ? 's' : ''} (${op.heuresSup} × ${euro(P.heureSup)})`, v: euro(op.heuresSup * P.heureSup) });
   const km = +o.km || 0, sup = +o.supplementDeplacement || 0;
   if (km > 0 || sup > 0) {
-    const m = fraisKm(km) + sup;
-    L.push({ t: 'Frais de déplacement' + (km ? ` (${String(km).replace('.', ',')} km aller)` : ''), v: m ? euro(m) : 'Offert' });
+    const nt = nbTrajets(o), m = fraisKm(km) * nt + sup;
+    L.push({ t: 'Frais de déplacement' + (km ? ` (${String(km).replace('.', ',')} km aller${nt > 1 ? ` × ${nt} trajets` : ''})` : ''), v: m ? euro(m) : 'Offert' });
   }
   if (+o.remise > 0) L.push({ t: 'Remise' + (o.remiseMotif ? ' – ' + o.remiseMotif : ''), v: '- ' + euro(o.remise) });
   return L;
