@@ -3,11 +3,11 @@
    Les fichiers de l'appli sont pris sur internet en priorité (pour recevoir les mises à jour),
    et la copie gardée sur l'appareil sert quand il n'y a pas de réseau.
    Les échanges avec Google Sheets ne passent jamais par ici. */
-const CACHE = 'memoria-v30';
+const CACHE = 'memoria-v31';
 const FICHIERS = [
   './', 'index.html', 'manifest.webmanifest',
   'lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js', 'lib/cormorant.js', 'lib/pdf-lib.min.js',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/logo.png'
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/logo.png', 'cgp.pdf'
 ];
 
 self.addEventListener('install', e => {

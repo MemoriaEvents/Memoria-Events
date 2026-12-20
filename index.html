@@ -313,7 +313,8 @@ const DEFAUT_PARAMS = {
   relanceJours: 5, acompteJours: 2, declaration: 'trimestrielle', declarations: {}, lienAvis: '',
   checklist: 'Borne photo\nImprimante + câbles\nKit papier (vérifier le stock)\nAccessoires\nRallonge et multiprise',
   msgAcompte: 'Bonjour {prenom},\n\nMerci encore d’avoir signé votre devis pour votre événement du {date} !\n\nPour confirmer définitivement la réservation, il reste à régler l’acompte de {acompte} (par Wero, virement bancaire ou PayPal).\n\nN’hésitez pas à me dire si vous avez la moindre question.\n\nBelle journée,\nMemoria Events',
-  msgJ3: 'Bonjour {prenom},\n\nVotre événement approche ! Petit rappel pratique :\n\n• Installation du photobooth : {installation}\n• Lieu : {lieu}\n• Horaires : {horaires}\n\nMerci de prévoir une prise électrique à proximité et un espace d’environ 3 m × 3 m. Pensez aussi à préparer le chèque de caution, qui vous sera rendu à la récupération du matériel.\n\nÀ très vite,\nMemoria Events',
+  msgJ3: 'Bonjour {prenom},\n\nVotre événement approche ! Petit rappel pratique :\n\n• Installation du photobooth : {installation}\n• Lieu : {lieu}\n• Horaires : {horaires}\n\nMerci de prévoir une prise électrique à proximité et un espace d’environ 3 m × 3 m.\n\nÀ très vite,\nMemoria Events',
+  msgCaution: 'Bonjour {prenom},\n\nVotre événement approche ! Comme indiqué dans nos conditions générales, merci de nous faire parvenir le chèque de caution de {caution} par courrier, au plus tard 7 jours avant l’événement, à l’adresse indiquée sur le devis.\n\nCe chèque n’est pas encaissé : il vous sera restitué après vérification du matériel.\n\nMerci et à très vite,\nMemoria Events',
   msgApres: 'Bonjour {prenom},\n\nMerci encore de nous avoir fait confiance pour votre événement ! Nous espérons que vous et vos invités avez passé un excellent moment.\n\nVous pouvez retrouver toutes vos photos ici :\n{galerie}\n\nSi vous avez apprécié notre photobooth, un petit avis nous aiderait énormément :\n{avis}\n\nÀ bientôt,\nMemoria Events',
   msgRelance: 'Bonjour {prenom},\n\nJe me permets de revenir vers vous concernant le devis que je vous ai envoyé pour votre événement du {date}. Avez-vous pu en prendre connaissance ?\n\nJe reste disponible pour toute question ou pour adapter la prestation à vos envies. Pour rappel, la date n’est définitivement réservée qu’à réception du devis signé et de l’acompte.\n\nBelle journée,\nMemoria Events',
   msgFacture: 'Bonjour {prenom},\n\nVeuillez trouver ci-joint la facture {numero} d’un montant de {total} TTC.\n\nMerci encore pour votre confiance !\n\nMemoria Events'
@@ -622,7 +623,7 @@ function vueAccueil() {
   else { titre = 'Prochains événements'; liste = evs.filter(d => d.evenement.date >= auj).sort((a, b) => a.evenement.date.localeCompare(b.evenement.date)).slice(0, 12); }
   const al = alertesStock(), af = aFaire(), nAf = nbAFaire(af);
   return `
-  ${nAf ? `<a class="reco relance" href="#afaire" style="display:block;text-decoration:none">🔔 <b>${nAf} chose${nAf > 1 ? 's' : ''} à faire</b> : ${[af.urssaf && 'déclaration URSSAF', af.materiel.length && 'matériel à préparer', af.j3.length && 'rappel J-3', af.acomptes.length && 'acompte en attente', af.relances.length && 'devis à relancer', af.apres.length && 'message après événement', af.cautions.length && 'caution à rendre'].filter(Boolean).join(', ')} · Voir</a>` : ''}
+  ${nAf ? `<a class="reco relance" href="#afaire" style="display:block;text-decoration:none">🔔 <b>${nAf} chose${nAf > 1 ? 's' : ''} à faire</b> : ${[af.urssaf && 'déclaration URSSAF', af.materiel.length && 'matériel à préparer', af.j3.length && 'rappel J-3', af.acomptes.length && 'acompte en attente', af.relances.length && 'devis à relancer', af.apres.length && 'message après événement', af.cautionsAttendues.length && 'caution à recevoir', af.cautions.length && 'caution à rendre'].filter(Boolean).join(', ')} · Voir</a>` : ''}
   ${al.length ? `<a class="reco alerte" href="#conso" style="display:block;text-decoration:none">⚠️ <b>Stock bas</b> : ${al.map(x => `${x.nom} (${x.alerte ? x.stock : Math.max(0, x.apres) + ' après les événements à venir'})`).join(', ')}</a>` : ''}
   <div class="stats">
     <div class="stat"><b>${euro(signesMois).replace(',00', '')}</b><span>Signé ce mois</span></div>
@@ -778,7 +779,8 @@ function blocSuivi() {
   return `<div class="carte" id="suivi"><h2 style="margin-top:0">Suivi de l’événement</h2>
     <div class="opt"><div class="l">Acompte reçu<small>${euro(c.acompte)}${d.acompteRecu?.ok && d.acompteRecu.date ? ' · le ' + frDate(d.acompteRecu.date) : ''}${f && f.acomptePaye ? ' · noté dans la facture' : ''}</small></div><input type="checkbox" data-k="acompteRecu.ok" data-auto="1" ${d.acompteRecu?.ok || (f && f.acomptePaye) ? 'checked' : ''} ${f ? 'disabled' : ''}></div>
     ${!f ? `<label class="champ" style="margin-top:8px"><span>Mode de paiement de l’acompte</span><select data-k="acompteRecu.mode" data-auto="1"><option value=""></option>${modes.map(m => `<option ${m === d.acompteRecu?.mode ? 'selected' : ''}>${m}</option>`).join('')}</select></label>` : ''}
-    ${+P.caution > 0 ? `<div class="opt"><div class="l">Chèque de caution reçu<small>${euro(P.caution)}</small></div><input type="checkbox" data-k="caution.recue" data-auto="1" ${d.caution?.recue ? 'checked' : ''}></div>
+    ${!cautionDemandee(d) && +P.caution > 0 ? '<div class="opt"><div class="l">Caution<small>Non demandée : un membre de l’équipe reste sur place</small></div></div>' : ''}
+    ${cautionDemandee(d) ? `<div class="opt"><div class="l">Chèque de caution reçu<small>${euro(P.caution)}</small></div><input type="checkbox" data-k="caution.recue" data-auto="1" ${d.caution?.recue ? 'checked' : ''}></div>
     <div class="opt"><div class="l">Chèque de caution rendu</div><input type="checkbox" data-k="caution.rendue" data-auto="1" ${d.caution?.rendue ? 'checked' : ''}></div>` : ''}
     ${champ('evenement.galerie', 'Lien de la galerie photos (envoyé au client après l’événement)', 'url')}
     <h3 style="font-size:19px;margin:14px 0 4px" id="checklist">Check-list matériel</h3>
@@ -930,6 +932,8 @@ function paiementsFacture(f) {
   if (f.soldePaye) p.push({ date: f.soldeDate || f.date, montant: arrondi((+f.total || 0) - (+f.acompte || 0)), nature: f.acomptePaye ? 'Solde' : 'Paiement', mode: f.modePaiement || '' });
   return p;
 }
+const cautionDemandee = d => +params().caution > 0 && !(+(d.options || {}).animateur) && !d.presenceEquipe;
+
 // =====================================================================
 //   PAIEMENTS (acomptes reçus sur les devis + paiements des factures)
 // =====================================================================
@@ -1046,11 +1050,12 @@ function aFaire() {
     j3: sig.filter(d => dans(d, 0, 3) && !d.msgJ3),
     materiel: sig.filter(d => dans(d, 0, 2) && !checklistFaite(d)),
     apres: sig.filter(d => dans(d, -30, -1) && !d.msgApres),
-    cautions: +P.caution > 0 ? sig.filter(d => d.caution?.recue && !d.caution?.rendue && d.evenement?.date && d.evenement.date < auj) : [],
+    cautions: sig.filter(d => cautionDemandee(d) && d.caution?.recue && !d.caution?.rendue && d.evenement?.date && d.evenement.date < auj),
+    cautionsAttendues: sig.filter(d => cautionDemandee(d) && !d.caution?.recue && dans(d, 0, 7)),
     urssaf: declarationEnAttente()
   };
 }
-function nbAFaire(a) { return a.relances.length + a.acomptes.length + a.j3.length + a.materiel.length + a.apres.length + a.cautions.length + (a.urssaf ? 1 : 0); }
+function nbAFaire(a) { return a.cautionsAttendues.length + a.relances.length + a.acomptes.length + a.j3.length + a.materiel.length + a.apres.length + a.cautions.length + (a.urssaf ? 1 : 0); }
 function boutonsMessage(d, type) {
   const tel = d.client?.telephone, mail = d.client?.email;
   return `${tel ? `<button class="btn petit" data-act="envoyerMsg" data-v="${d.id}" data-type="${type}" data-mode="whatsapp">WhatsApp</button>` : ''}
@@ -1069,18 +1074,20 @@ function vueAFaire() {
   h += titre('Acomptes en attente', a.acomptes.length) + `<div class="liste">${a.acomptes.map(d => carte(d, `${evt(d)} · signé le ${frDate(dateSignature(d))} · acompte ${euro(calcul(d).acompte)}`, boutonsMessage(d, 'acompte') + `<button class="btn sec petit" data-act="acompteRecu" data-v="${d.id}">Acompte reçu ✓</button><button class="btn sec petit" data-act="reporterAcompte" data-v="${d.id}">Plus tard</button>`)).join('')}</div>`;
   h += titre('Devis à relancer', a.relances.length) + `<div class="liste">${a.relances.map(d => carte(d, `${evt(d)} · envoyé il y a ${joursDepuis(dernierContact(d))} jours`, `${d.client?.telephone ? `<button class="btn petit" data-act="relancer" data-v="${d.id}" data-mode="whatsapp">WhatsApp</button>` : ''}${d.client?.email ? `<button class="btn petit" data-act="relancer" data-v="${d.id}" data-mode="mail">E-mail</button>` : ''}<button class="btn sec petit" data-act="reporter" data-v="${d.id}">Plus tard (+3 j)</button><button class="btn sec petit" data-act="pasRelance" data-v="${d.id}">Ne pas relancer</button>`)).join('')}</div>`;
   h += titre('Après l’événement : photos et avis', a.apres.length) + `<div class="liste">${a.apres.map(d => carte(d, `${evt(d)}${d.evenement?.galerie ? '' : ' · <span style="color:var(--alerte)">ajoute le lien de la galerie dans le devis</span>'}`, boutonsMessage(d, 'apres') + `<button class="btn sec petit large" data-act="ignorer" data-v="${d.id}" data-type="msgApres">Ne pas envoyer</button>`)).join('')}</div>`;
+  h += titre('Chèques de caution pas encore reçus', a.cautionsAttendues.length) + `<div class="liste">${a.cautionsAttendues.map(d => carte(d, `${evt(d)} · à recevoir au plus tard le ${frDate(plusJours(d.evenement.date, -7))}`, boutonsMessage(d, 'caution') + `<button class="btn sec petit large" data-act="cautionRecue" data-v="${d.id}">Chèque reçu ✓</button>`)).join('')}</div>`;
   h += titre('Chèques de caution à rendre', a.cautions.length) + `<div class="liste">${a.cautions.map(d => carte(d, `${evt(d)} · caution ${euro(params().caution)}`, `<button class="btn sec petit large" data-act="cautionRendue" data-v="${d.id}">Caution rendue ✓</button>`)).join('')}</div>`;
   if (!nbAFaire(a)) h += '<div class="vide">Tout est à jour 🎉</div>';
   return h;
 }
 function envoyerMessage(id, type, mode) {
   const d = S.devis.find(x => x.id === id); if (!d) return;
-  const P = params(), modele = { j3: P.msgJ3, apres: P.msgApres, acompte: P.msgAcompte }[type];
-  const msg = message(modele, d), sujet = { j3: 'Votre événement approche', apres: 'Merci pour votre événement', acompte: 'Votre réservation' }[type] + ' – ' + (P.entreprise.nom || 'Memoria Events');
+  const P = params(), modele = { j3: P.msgJ3, apres: P.msgApres, acompte: P.msgAcompte, caution: P.msgCaution }[type];
+  const msg = message(modele, d), sujet = { j3: 'Votre événement approche', apres: 'Merci pour votre événement', acompte: 'Votre réservation', caution: 'Chèque de caution' }[type] + ' – ' + (P.entreprise.nom || 'Memoria Events');
   if (mode === 'whatsapp') window.open(`https://wa.me/${telWa(d.client.telephone)}?text=${encodeURIComponent(msg)}`, '_blank');
   else location.href = `mailto:${encodeURIComponent(d.client.email)}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(msg)}`;
   if (type === 'j3') d.msgJ3 = new Date().toISOString();
   if (type === 'apres') d.msgApres = new Date().toISOString();
+  if (type === 'caution') d.cautionRappel = new Date().toISOString();
   if (type === 'acompte') { d.acompteRappels = [...(d.acompteRappels || []), new Date().toISOString()]; d.acompteReporte = plusJours(aujourdhui(), 3); }
   enregistrer('devis', d); setTimeout(rendre, 300);
 }
@@ -1448,6 +1455,7 @@ function vueReglages() {
     ${champ('relanceJours', 'Proposer une relance après (jours)', 'number')}${champ('msgRelance', 'Message de relance', 'textarea')}
     ${champ('acompteJours', 'Rappel d’acompte après la signature (jours)', 'number')}${champ('msgAcompte', 'Message de rappel d’acompte ({acompte} = montant)', 'textarea')}
     ${champ('msgJ3', 'Message J-3 ({installation}, {lieu}, {horaires})', 'textarea')}
+    ${champ('msgCaution', 'Rappel du chèque de caution ({caution} = montant)', 'textarea')}
     ${champ('msgApres', 'Message après l’événement ({galerie}, {avis})', 'textarea')}
     ${champ('lienAvis', 'Lien pour laisser un avis Google', 'url')}</div>
   <div class="carte"><h2 style="margin-top:0">Check-list matériel</h2>
@@ -1666,11 +1674,16 @@ async function fairePDF(genre, o, K = 0) {
     paragraphe(`Acompte de ${P.acompte} % (${euro(c.acompte)}) à la signature du devis, par Wero, virement bancaire ou Paypal. Le devis ne sera considéré comme accepté et la réservation définitivement confirmée qu’à réception de l’acompte.`);
     y += 1.5;
     paragraphe(`Le solde de la prestation (${euro(c.solde)}) devra être réglé au plus tard le jour de l’événement, avant le début de la prestation. Le paiement pourra être effectué par espèces, virement bancaire, Wero ou PayPal. À défaut de réception du paiement dans ce délai, ${nomE} se réserve le droit de ne pas assurer la prestation.`);
-    if (+P.caution > 0) {
+    if (P.iban) { y += 0.5; mixte([['IBAN : ', true], [P.iban, false]], M, y, 10); y += 6.5; }
+    if (cautionDemandee(o)) {
       y += 1.5;
-      mixte([['Caution : ', true], [`${euro(P.caution)} par chèque, remis à l’installation du matériel.`, false]], M, y, 10);
+      mixte([['Caution : ', true], [`${euro(P.caution)} par chèque, à envoyer par courrier au plus tard 7 jours avant l’événement.`, false]], M, y, 10);
       y += 5.2;
-      paragraphe('Le chèque de caution n’est pas encaissé : il est restitué à la récupération du matériel, sous réserve de son bon état et du retour de l’ensemble des accessoires.');
+      paragraphe('À titre exceptionnel, une remise en main propre peut être convenue. Le chèque de caution n’est pas encaissé : il est restitué après vérification du bon état du matériel à l’issue de la prestation.');
+    } else if (+P.caution > 0) {
+      y += 1.5;
+      mixte([['Caution : ', true], ['aucune caution n’est demandée, un membre de l’équipe restant présent pendant l’événement.', false]], M, y, 10);
+      y += 6;
     }
     y += 6 - 1.5 * K;
 
@@ -1867,7 +1880,7 @@ function rendreSigner(etat) {
     ${infos.length ? `<div class="sg-infos">${infos.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
     <div class="sg-lignes">${lignes.map(l => `<div class="${l.sous ? 'sous' : ''}"><span>${esc(l.t)}</span><span>${esc(l.v)}</span></div>`).join('')}</div>
     <div class="sg-total"><span>Total TTC</span><b>${euro(c.total)}</b></div>
-    <p class="aide" style="color:var(--texte)">Acompte de ${P.acompte} % à la signature : <b>${euro(c.acompte)}</b> · Solde le jour de l’événement : <b>${euro(c.solde)}</b>${+P.caution > 0 ? `<br>Caution : ${euro(P.caution)} par chèque, non encaissé, remis à l’installation.` : ''}</p>
+    <p class="aide" style="color:var(--texte)">Acompte de ${P.acompte} % à la signature : <b>${euro(c.acompte)}</b> · Solde le jour de l’événement : <b>${euro(c.solde)}</b>${cautionDemandee(d) ? `<br>Caution : ${euro(P.caution)} par chèque (non encaissé), à envoyer par courrier au plus tard 7 jours avant l’événement.` : ''}</p>
     <div class="actions"><button class="btn sec" data-act="sgPdf">Voir le devis (PDF)</button><a class="btn sec" id="sgCgp" href="cgp.pdf" target="_blank" rel="noopener">Conditions générales</a></div>
   </div>
 
@@ -1949,7 +1962,7 @@ function message(modele, o) {
     .replace(/\{acompte\}/g, () => euro(calcul(o).acompte)).replace(/\{lieu\}/g, o.evenement?.lieu || 'à confirmer')
     .replace(/\{installation\}/g, frDT(o.evenement?.miseDispo) || 'horaire à confirmer')
     .replace(/\{horaires\}/g, o.evenement?.heureDebut || o.evenement?.heureFin ? `${(o.evenement.heureDebut || '?').replace(':', 'h')} – ${(o.evenement.heureFin || '?').replace(':', 'h')}` : 'à confirmer')
-    .replace(/\{galerie\}/g, o.evenement?.galerie || '(lien de la galerie)').replace(/\{avis\}/g, params().lienAvis || '');
+    .replace(/\{galerie\}/g, o.evenement?.galerie || '(lien de la galerie)').replace(/\{avis\}/g, params().lienAvis || '').replace(/\{caution\}/g, () => euro(params().caution));
 }
 function telecharger(blob, nom) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom;
@@ -2168,6 +2181,7 @@ const ACT = {
   ignorer: el => { const d = S.devis.find(x => x.id === el.dataset.v); d[el.dataset.type] = 'ignoré'; enregistrer('devis', d); rendre(); },
   acompteRecu: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.acompteRecu = { ok: true, date: aujourdhui(), montant: calcul(d).acompte, mode: '' }; enregistrer('devis', d); toast('Acompte noté ✓ (précise le mode dans le devis)'); rendre(); },
   reporterAcompte: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.acompteReporte = plusJours(aujourdhui(), 3); enregistrer('devis', d); rendre(); },
+  cautionRecue: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.caution = Object.assign(d.caution || {}, { recue: true, recueLe: aujourdhui() }); enregistrer('devis', d); toast('Chèque de caution reçu ✓'); rendre(); },
   cautionRendue: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.caution = Object.assign(d.caution || {}, { rendue: true, rendueLe: aujourdhui() }); enregistrer('devis', d); toast('Caution rendue ✓'); rendre(); },
   declare: el => { const p = clone(S.params || {}); p.declarations = Object.assign(p.declarations || {}, { [el.dataset.v]: aujourdhui() }); enregistrerParams(p); toast('Déclaration notée ✓'); rendre(); },
   recettesPdf: () => recettesPdf(),
@@ -2214,6 +2228,7 @@ if (location.hash.startsWith('#signer/')) {
   modeSigner();
 } else {
   reparerClients(); garder();
+  if (S.params && /préparer le chèque de caution/.test(S.params.msgJ3 || '')) { const p = clone(S.params); p.msgJ3 = p.msgJ3.replace(/ ?Pensez aussi à préparer le chèque de caution[^.]*\./, ''); enregistrerParams(p); }
   // ancienne check-list par défaut déjà enregistrée : on passe à la nouvelle
   if (S.params && S.params.checklist && /Pied \/ trépied/.test(S.params.checklist) && /Modèle de cadre personnalisé chargé/.test(S.params.checklist)) {
     const p = clone(S.params); p.checklist = DEFAUT_PARAMS.checklist; enregistrerParams(p);
