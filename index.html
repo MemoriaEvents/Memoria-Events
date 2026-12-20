@@ -71,7 +71,7 @@ main{padding:16px 16px calc(var(--nav) + var(--sab) + 90px);max-width:880px;marg
 .badge.Envoyé,.badge.Acompte{background:#F1E2CC;color:#8A5A2B}
 .badge.Signé,.badge.Payée{background:#E1E9D8;color:var(--ok)}
 .badge.Réalisé{background:#6B4F3A;color:#fff}
-.badge.Refusé{background:#F3DDD6;color:var(--alerte)}
+.badge.Refusé,.badge.Annulé,.badge.Annulée{background:#F3DDD6;color:var(--alerte)}
 .vide{text-align:center;color:var(--doux);padding:30px 10px}
 .recherche{display:flex;gap:8px;margin-bottom:12px}
 .filtres{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
@@ -245,6 +245,14 @@ body.signer main{max-width:640px;padding-bottom:40px}
 .sg-pill input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;left:0;top:0}
 .sg-pill span{display:inline-block;border:1.5px solid var(--ligne);background:#fff;border-radius:22px;padding:9px 15px;font-size:15px;cursor:pointer}
 .sg-pill input:checked+span{background:var(--brun);border-color:var(--brun);color:#fff}
+.sg-packs{display:grid;gap:8px}
+.sg-pack{position:relative;display:block}
+.sg-pack input{position:absolute;opacity:0;width:1px;height:1px}
+.sg-pack span{display:grid;grid-template-columns:1fr auto;gap:2px 10px;border:1.5px solid var(--ligne);background:#fff;border-radius:14px;padding:12px 14px;cursor:pointer}
+.sg-pack b{font-family:"Cormorant Garamond",serif;font-size:20px;letter-spacing:.05em;color:var(--brun-f)}
+.sg-pack em{font-style:normal;font-weight:600;color:var(--brun);align-self:center}
+.sg-pack small{grid-column:1/-1;color:var(--doux);font-size:13px}
+.sg-pack input:checked+span{border-color:var(--brun);background:#FBF5EC;box-shadow:0 0 0 2px rgba(107,79,58,.15)}
 #toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(var(--nav) + var(--sab) + 20px);z-index:100;background:var(--brun-f);color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
 #toast.vu{opacity:1;transform:translateX(-50%)}
 .connexion{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
@@ -303,7 +311,7 @@ const OPTIONS = { livreOr: 'Livre d’or', cle: 'Clé USB', fond: 'Fond décorat
 // Frais de déplacement selon la distance ALLER (km max → prix)
 const PALIERS_KM = [[30, 0], [50, 30], [70, 55], [90, 80], [110, 100], [130, 120], [150, 140], [175, 165]];
 const AU_DELA_KM = 190;
-const STATUTS_DEVIS = ['Brouillon', 'Envoyé', 'Signé', 'Réalisé', 'Refusé'];
+const STATUTS_DEVIS = ['Brouillon', 'Envoyé', 'Signé', 'Réalisé', 'Refusé', 'Annulé'];
 // un devis « Réalisé » reste un devis signé (événement terminé)
 const estSigne = d => d.statut === 'Signé' || d.statut === 'Réalisé';
 const TYPES_EVT = ['Mariage', 'Anniversaire', 'Baptême', 'Soirée d’entreprise', 'Gala', 'Bar/Bat Mitzvah', 'Fête privée', 'Autre'];
@@ -319,9 +327,9 @@ const DEFAUT_PARAMS = {
   msgDevis: 'Bonjour {prenom},\n\nVeuillez trouver ci-joint votre devis {numero} pour votre événement du {date}, d’un montant de {total} TTC.\n\nPour confirmer votre réservation, il vous suffit de me renvoyer le devis signé accompagné de l’acompte.\n\nJe reste à votre disposition pour toute question.\n\nBelle journée,\nMemoria Events',
   relanceJours: 5, acompteJours: 2, declaration: 'trimestrielle', declarations: {}, lienAvis: '',
   checklist: 'Borne photo\nImprimante + câbles\nKit papier (vérifier le stock)\nAccessoires\nRallonge et multiprise',
-  msgAcompte: 'Bonjour {prenom},\n\nMerci encore d’avoir signé votre devis pour votre événement du {date} !\n\nPour confirmer définitivement la réservation, il reste à régler l’acompte de {acompte} (par Wero, virement bancaire ou PayPal).\n\nN’hésitez pas à me dire si vous avez la moindre question.\n\nBelle journée,\nMemoria Events',
+  msgAcompte: 'Bonjour {prenom},\n\nMerci encore d’avoir signé votre devis pour votre événement du {date} !\n\nPour confirmer définitivement la réservation, il reste à régler l’acompte de {acompte} (par Wero, virement bancaire ou PayPal).{paiement}\n\nN’hésitez pas à me dire si vous avez la moindre question.\n\nBelle journée,\nMemoria Events',
   msgJ3: 'Bonjour {prenom},\n\nVotre événement approche ! Petit rappel pratique :\n\n• Installation du photobooth : {installation}\n• Lieu : {lieu}\n• Horaires : {horaires}\n\nMerci de prévoir une prise électrique à proximité et un espace d’environ 3 m × 3 m.\n\nÀ très vite,\nMemoria Events',
-  ficheJours: 14,
+  ficheJours: 14, lienPaiement: '',
   msgFiche: 'Bonjour {prenom},\n\nVotre événement approche et nous avons hâte d’y participer !\n\nAfin de personnaliser votre photobooth (texte et couleurs du cadre photo, format des impressions…) et de préparer l’installation, merci de remplir cette courte fiche au plus tard 7 jours avant l’événement :\n{fiche}\n\nCela ne prend que quelques minutes.\n\nMerci et à très vite,\nMemoria Events',
   msgFicheRelance: 'Bonjour {prenom},\n\nPetit rappel : pour que nous puissions préparer votre cadre photo personnalisé à temps, merci de remplir votre fiche de personnalisation dès que possible :\n{fiche}\n\nMerci beaucoup !\nMemoria Events',
   msgCaution: 'Bonjour {prenom},\n\nVotre événement approche ! Comme indiqué dans nos conditions générales, merci de nous faire parvenir le chèque de caution de {caution} par courrier, au plus tard 7 jours avant l’événement, à l’adresse indiquée sur le devis.\n\nCe chèque n’est pas encaissé : il vous sera restitué après vérification du matériel.\n\nMerci et à très vite,\nMemoria Events',
@@ -412,6 +420,7 @@ async function synchroniser(complet) {
       const t = await api('tout');
       S = { clients: t.clients || [], devis: t.devis || [], factures: t.factures || [], depenses: t.depenses || S.depenses || [], params: t.params || {} };
       appliquerEnAttente();
+      S.devis.forEach(d => { if (d.demande && d.statut === 'Brouillon' && !d.total) d.total = calcul(d).total; });
       reparerClients();
       garder();
       if (!brouillon) rendre();
@@ -506,6 +515,7 @@ function impotActivite(caAnnuel) {
 // (les devis créés avant cette règle gardent 1 trajet pour que leur prix ne change pas)
 function nbTrajets(d) {
   if (d.trajets === undefined || d.trajets === null) return 1;
+  if (d.complementDe) return 1;
   if (d.trajets === 'auto' || d.trajets === '') return +(d.options || {}).animateur ? 1 : 2;
   return Math.max(1, +d.trajets || 1);
 }
@@ -529,8 +539,27 @@ function prochainNumero(prefixe, liste) {
   let max = 0; liste.forEach(x => { const m = re.exec(x.numero || ''); if (m) max = Math.max(max, +m[1]); });
   return `${prefixe}-${an}-${String(max + 1).padStart(3, '0')}`;
 }
-function statutFacture(f) { return f.soldePaye ? 'Payée' : f.acomptePaye ? 'Acompte reçu' : 'À payer'; }
-function resteFacture(f) { return f.soldePaye ? 0 : arrondi(f.total - (f.acomptePaye ? f.acompte : 0)); }
+function avoirsDe(f) { return S.factures.filter(a => a.avoir && a.factureRef === f.id); }
+function statutFacture(f) {
+  if (f.avoir) return f.rembourse || f.rembourseVia === 'devis' ? 'Avoir' : 'Avoir à rembourser';
+  if (avoirsDe(f).some(a => -a.total >= f.total - 0.01)) return 'Annulée';
+  return f.soldePaye ? 'Payée' : f.acomptePaye ? 'Acompte reçu' : 'À payer';
+}
+function resteFacture(f) {
+  if (f.avoir || f.soldePaye) return 0;
+  const avoirs = avoirsDe(f).reduce((s, a) => s - (+a.total || 0), 0);
+  return Math.max(0, arrondi(f.total - (f.acomptePaye ? f.acompte : 0) - avoirs));
+}
+function creerAvoir(f, montant, motif, via) {
+  montant = arrondi(Math.min(+montant || 0, f.total));
+  const a = {
+    id: uid(), numero: prochainNumero('A', S.factures), date: aujourdhui(), avoir: true, factureRef: f.id, factureNumero: f.numero,
+    clientId: f.clientId, client: clone(f.client), evenement: clone(f.evenement || {}),
+    lignes: [{ designation: `Avoir sur la facture ${f.numero}`, detail: motif || '', montant: -montant }],
+    total: -montant, acompte: 0, rembourse: false, rembourseDate: '', modeRemboursement: '', rembourseVia: via || '', notes: motif || '', statut: 'Avoir'
+  };
+  enregistrer('factures', a); return a;
+}
 
 // ---------- navigation ----------
 let brouillon = null, typeBrouillon = null, moisCal = null, jourSel = null, filtreDevis = 'Tous', rechDevis = '', rechClients = '';
@@ -609,7 +638,7 @@ function vueConnexion() {
 }
 
 // ---------- accueil / agenda ----------
-function evenements() { return S.devis.filter(d => d.evenement && d.evenement.date && d.statut !== 'Refusé'); }
+function evenements() { return S.devis.filter(d => d.evenement && d.evenement.date && d.statut !== 'Refusé' && d.statut !== 'Annulé' && !d.complementDe); }
 function ligneEvt(d) {
   const [a, m, j] = d.evenement.date.split('-');
   return `<a class="item" href="#devis/${d.id}">
@@ -640,7 +669,7 @@ function vueAccueil() {
   else { titre = 'Prochains événements'; liste = evs.filter(d => d.evenement.date >= auj).sort((a, b) => a.evenement.date.localeCompare(b.evenement.date)).slice(0, 12); }
   const al = alertesStock(), af = aFaire(), nAf = nbAFaire(af);
   return `
-  ${nAf ? `<a class="reco relance" href="#afaire" style="display:block;text-decoration:none">🔔 <b>${nAf} chose${nAf > 1 ? 's' : ''} à faire</b> : ${[af.urssaf && 'déclaration URSSAF', af.materiel.length && 'matériel à préparer', af.j3.length && 'rappel J-3', af.acomptes.length && 'acompte en attente', af.relances.length && 'devis à relancer', af.apres.length && 'message après événement', af.optionsDemandees.length && 'options demandées', af.fiches.length && 'fiche de personnalisation', af.cautionsAttendues.length && 'caution à recevoir', af.cautions.length && 'caution à rendre'].filter(Boolean).join(', ')} · Voir</a>` : ''}
+  ${nAf ? `<a class="reco relance" href="#afaire" style="display:block;text-decoration:none">🔔 <b>${nAf} chose${nAf > 1 ? 's' : ''} à faire</b> : ${[af.demandes.length && 'nouvelle demande de devis', af.remboursements.length && 'remboursement', af.urssaf && 'déclaration URSSAF', af.materiel.length && 'matériel à préparer', af.j3.length && 'rappel J-3', af.acomptes.length && 'acompte en attente', af.relances.length && 'devis à relancer', af.apres.length && 'message après événement', af.optionsDemandees.length && 'options demandées', af.fiches.length && 'fiche de personnalisation', af.cautionsAttendues.length && 'caution à recevoir', af.cautions.length && 'caution à rendre'].filter(Boolean).join(', ')} · Voir</a>` : ''}
   ${al.length ? `<a class="reco alerte" href="#conso" style="display:block;text-decoration:none">⚠️ <b>Stock bas</b> : ${al.map(x => `${x.nom} (${x.alerte ? x.stock : Math.max(0, x.apres) + ' après les événements à venir'})`).join(', ')}</a>` : ''}
   <div class="stats">
     <div class="stat"><b>${euro(signesMois).replace(',00', '')}</b><span>Signé ce mois</span></div>
@@ -751,7 +780,10 @@ function vueDevis(id) {
     <div class="grille">${champ('remise', 'Remise (€)', 'number')}${champ('remiseMotif', 'Motif de la remise')}</div>
     ${champ('notes', 'Notes (apparaissent sur le devis)', 'textarea')}
   </div>
-  ${existe && estSigne(brouillon) ? blocFiche(brouillon) + blocSuivi() : ''}
+  ${brouillon.demande ? `<div class="reco" style="background:#F1E2CC;color:#7A4E22">📩 <b>Demande reçue le ${frDate(brouillon.demande.date.slice(0, 10))}</b> via ta page de demande de devis${brouillon.demande.invites ? ' · ' + esc(brouillon.demande.invites) + ' invités' : ''}${brouillon.demande.message ? `<br>« ${esc(brouillon.demande.message)} »` : ''}<br><small>Vérifie la distance et les options, puis envoie le devis.</small></div>` : ''}
+  ${brouillon.complementDe ? `<div class="reco" style="background:#F1E2CC;color:#7A4E22">➕ Devis complémentaire au devis <a href="#devis/${brouillon.complementDe}">${esc(brouillon.complementNumero || '')}</a> (même événement, sans frais de déplacement ni caution).</div>` : ''}
+  ${blocAnnulation(brouillon)}
+  ${existe && estSigne(brouillon) && !brouillon.complementDe ? blocFiche(brouillon) + blocSuivi() : ''}
 
   <div class="actions">
     <button class="btn large" data-act="sauverDevis">Enregistrer</button>
@@ -760,7 +792,8 @@ function vueDevis(id) {
     <button class="btn sec" data-act="pdf" data-v="partager">WhatsApp / Partager</button>
     ${CFG && !CFG.local ? '<button class="btn sec" data-act="copierLien">🔗 Copier le lien</button>' : ''}
     ${existe ? `<button class="btn contour large" data-act="facturer">${fac ? 'Voir la facture ' + esc(fac.numero) : 'Créer la facture'}</button>` : ''}
-    ${existe ? '<button class="btn danger large" data-act="supprimerDevis">Supprimer ce devis</button>' : ''}
+    ${existe && estSigne(brouillon) && !brouillon.complementDe ? '<button class="btn danger large" data-act="ouvrirAnnulation">Annuler l’événement</button>' : ''}
+    ${existe && !estSigne(brouillon) && brouillon.statut !== 'Annulé' ? '<button class="btn danger large" data-act="supprimerDevis">Supprimer ce devis</button>' : ''}
   </div>
   <div class="recap" id="recap"></div>`;
 }
@@ -788,7 +821,7 @@ function majDevis() {
 function majConflit() {
   const z = $('#conflit'); if (!z) return;
   const dt = brouillon.evenement?.date;
-  const autres = dt ? S.devis.filter(x => x.id !== brouillon.id && x.evenement?.date === dt && (estSigne(x) || x.statut === 'Envoyé')) : [];
+  const autres = dt && !brouillon.complementDe ? S.devis.filter(x => x.id !== brouillon.id && !x.complementDe && x.evenement?.date === dt && (estSigne(x) || x.statut === 'Envoyé')) : [];
   const sig = autres.filter(estSigne), att = autres.filter(x => x.statut === 'Envoyé');
   z.innerHTML = sig.length ? `<div class="reco alerte" style="margin:-2px 0 12px">⚠️ <b>Date déjà prise</b> : événement signé avec ${sig.map(x => esc(nomClient(x.client))).join(', ')} ce jour-là.</div>`
     : att.length ? `<div class="reco" style="margin:-2px 0 12px;background:#F1E2CC;color:#7A4E22">Un autre devis est en attente pour cette date (${att.map(x => esc(nomClient(x.client))).join(', ')}).</div>` : '';
@@ -863,7 +896,7 @@ function vueListeFactures() {
   <div class="liste">${l.map(f => `
     <a class="item" href="#facture/${f.id}">
       <div class="gauche"><div class="t">${esc(nomClient(f.client))}</div>
-      <div class="s">${esc(f.numero)} · ${frDate(f.date)}${f.evenement?.date ? ' · évt ' + frDate(f.evenement.date) : ''}</div></div>
+      <div class="s">${f.avoir ? 'Avoir ' : ''}${esc(f.numero)} · ${frDate(f.date)}${f.avoir ? ' · sur ' + esc(f.factureNumero || '') : f.evenement?.date ? ' · évt ' + frDate(f.evenement.date) : ''}</div></div>
       <div class="droite">${euro(f.total)}<br><span class="badge ${statutFacture(f).split(' ')[0]}">${statutFacture(f)}</span></div>
     </a>`).join('') || '<div class="vide">Aucune facture pour l’instant.</div>'}</div>`;
 }
@@ -871,6 +904,8 @@ function vueFacture(id) {
   const f = S.factures.find(x => x.id === id);
   if (!f) return '<div class="vide">Facture introuvable.</div>';
   brouillon = clone(f); typeBrouillon = 'facture';
+  if (f.avoir) return vueAvoir(f);
+  const avs = avoirsDe(f);
   return `
   <button class="retour" data-act="retour" data-v="#factures">‹ Factures</button>
   <div class="entete"><h1>${esc(f.numero)}</h1><span class="badge ${statutFacture(f).split(' ')[0]}">${statutFacture(f)}</span></div>
@@ -898,7 +933,34 @@ function vueFacture(id) {
     <button class="btn sec" data-act="pdf" data-v="mail">Envoyer par e-mail</button>
     <button class="btn sec large" data-act="pdf" data-v="partager">WhatsApp / Partager</button>
     ${f.devisId ? `<a class="btn contour large" href="#devis/${f.devisId}">Voir le devis</a>` : ''}
-    <button class="btn danger large" data-act="supprimerFacture">Supprimer cette facture</button>
+  </div>
+  <div class="carte" style="margin-top:14px"><h2 style="margin-top:0">Avoir</h2>
+    ${avs.length ? avs.map(a => `<a class="item" href="#facture/${a.id}" style="margin-bottom:8px"><div class="gauche"><div class="t">Avoir ${esc(a.numero)}</div><div class="s">${frDate(a.date)}${a.notes ? ' · ' + esc(a.notes) : ''}</div></div><div class="droite">${euro(a.total)}</div></a>`).join('') : ''}
+    <p class="aide" style="margin-top:0">Une facture ne se supprime pas (la numérotation doit rester continue). Pour l’annuler ou la corriger, crée un avoir : un document qui annule tout ou partie du montant.</p>
+    <div class="grille"><label class="champ"><span>Montant de l’avoir (€)</span><input type="number" inputmode="decimal" step="any" min="0" id="avMontant" value="${arrondi(f.total - avs.reduce((s, a) => s - a.total, 0))}"></label>
+    <label class="champ"><span>Motif</span><input id="avMotif" placeholder="Ex. : erreur, geste commercial…"></label></div>
+    <button class="btn danger" style="width:100%" data-act="creerAvoir">Créer l’avoir</button>
+  </div>`;
+}
+function vueAvoir(a) {
+  const f = S.factures.find(x => x.id === a.factureRef);
+  return `
+  <button class="retour" data-act="retour" data-v="#factures">‹ Factures</button>
+  <div class="entete"><h1>Avoir ${esc(a.numero)}</h1><span class="badge">${statutFacture(a)}</span></div>
+  <div class="carte">
+    <div class="t" style="font-weight:600">${esc(nomClient(a.client))}</div>
+    <div class="aide">Sur la facture ${f ? `<a href="#facture/${f.id}">${esc(a.factureNumero)}</a>` : esc(a.factureNumero || '')} · ${frDate(a.date)}</div>
+    <div class="sep"></div>
+    ${a.lignes.map(l => `<div class="opt"><div class="l">${esc(l.designation)}${l.detail ? `<small>${esc(l.detail)}</small>` : ''}</div><b>${euro(l.montant)}</b></div>`).join('')}
+  </div>
+  ${a.rembourseVia === 'devis' ? '<div class="carte"><p class="aide" style="margin:0">Le remboursement éventuel est suivi dans le devis annulé.</p></div>' : `<div class="carte"><h2 style="margin-top:0">Remboursement</h2>
+    <div class="opt"><div class="l">Somme remboursée au client<small>${euro(-a.total)} · laisse décoché si rien n’avait été payé</small></div><input type="checkbox" data-k="rembourse" ${a.rembourse ? 'checked' : ''}></div>
+    ${champ('rembourseDate', 'Date du remboursement', 'date')}
+    <label class="champ"><span>Mode de remboursement</span><select data-k="modeRemboursement"><option value=""></option>${['Virement', 'Wero', 'PayPal', 'Espèces', 'Chèque'].map(m => `<option ${m === a.modeRemboursement ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>`}
+  <div class="actions">
+    <button class="btn large" data-act="sauverFacture">Enregistrer</button>
+    <button class="btn sec" data-act="pdf" data-v="voir">Voir le PDF</button>
+    <button class="btn sec" data-act="pdf" data-v="mail">Envoyer par e-mail</button>
   </div>`;
 }
 
@@ -949,20 +1011,45 @@ function vueClient(id) {
 let anneeStats = null;
 function paiementsFacture(f) {
   const p = [];
+  if (f.avoir) { if (f.rembourse && f.rembourseVia !== 'devis') p.push({ date: f.rembourseDate || f.date, montant: arrondi(f.total), nature: 'Remboursement', mode: f.modeRemboursement || '' }); return p; }
   if (f.acomptePaye) p.push({ date: f.acompteDate || f.date, montant: +f.acompte || 0, nature: 'Acompte', mode: f.modeAcompte || f.modePaiement || '' });
   if (f.soldePaye) p.push({ date: f.soldeDate || f.date, montant: arrondi((+f.total || 0) - (+f.acompte || 0)), nature: f.acomptePaye ? 'Solde' : 'Paiement', mode: f.modePaiement || '' });
   return p;
 }
-const cautionDemandee = d => +params().caution > 0 && !(+(d.options || {}).animateur) && !d.presenceEquipe;
+const cautionDemandee = d => +params().caution > 0 && !(+(d.options || {}).animateur) && !d.presenceEquipe && !d.complementDe;
 
 // =====================================================================
 //   PAIEMENTS (acomptes reçus sur les devis + paiements des factures)
 // =====================================================================
 function paiementsDevis(d) {
-  const f = S.factures.find(x => x.devisId === d.id);
-  if (f) return paiementsFacture(f).map(p => Object.assign(p, { d, f }));
-  return d.acompteRecu?.ok && d.acompteRecu.date ? [{ date: d.acompteRecu.date, montant: +d.acompteRecu.montant || calcul(d).acompte, nature: 'Acompte', mode: d.acompteRecu.mode || '', d }] : [];
+  const f = S.factures.find(x => x.devisId === d.id && !x.avoir);
+  const r = f ? paiementsFacture(f).map(p => Object.assign(p, { d, f }))
+    : d.acompteRecu?.ok && d.acompteRecu.date ? [{ date: d.acompteRecu.date, montant: +d.acompteRecu.montant || calcul(d).acompte, nature: 'Acompte', mode: d.acompteRecu.mode || '', d }] : [];
+  const an = d.annulation;
+  if (an && an.rembourse && +an.montantRembourse > 0) r.push({ date: an.rembourseDate || an.date, montant: -an.montantRembourse, nature: 'Remboursement (annulation)', mode: an.modeRemboursement || '', d });
+  return r;
 }
+function acompteEncaisse(d) { const f = S.factures.find(x => x.devisId === d.id && !x.avoir); return f ? (f.acomptePaye ? +f.acompte : 0) : (d.acompteRecu?.ok ? +d.acompteRecu.montant || calcul(d).acompte : 0); }
+// règles d'annulation des CGP
+function regleAnnulation(d) {
+  const jours = d.evenement?.date ? joursDepuis(d.evenement.date) * -1 : 999, acompte = acompteEncaisse(d), total = calcul(d).total;
+  if (jours > 30) return { jours, code: 'rembourse', texte: `Annulation plus de 30 jours avant : l’acompte${acompte ? ` (${euro(acompte)})` : ''} est remboursé au client.`, garde: 0, rembourse: acompte };
+  if (jours >= 7) return { jours, code: 'conserve', texte: `Annulation moins de 30 jours avant : l’acompte${acompte ? ` (${euro(acompte)})` : ''} reste acquis.${acompte ? '' : ' Attention, il n’a pas été noté comme reçu.'}`, garde: acompte, rembourse: 0 };
+  return { jours, code: 'totalite', texte: `Annulation moins de 7 jours avant : la totalité de la prestation (${euro(total)}) est due. Une facture est créée pour encaisser le solde.`, garde: total, rembourse: 0 };
+}
+function blocAnnulation(d) {
+  const a = d.annulation;
+  if (d.statut === 'Annulé' && a) return `<div class="reco alerte">✗ <b>Événement annulé</b> le ${frDate(a.date)} (J-${a.jours}). ${esc(a.texte)}
+    ${+a.montantRembourse > 0 ? (a.rembourse ? `<br>✓ Remboursé le ${frDate(a.rembourseDate)}${a.modeRemboursement ? ' (' + esc(a.modeRemboursement) + ')' : ''}.` : `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><select id="annMode" style="flex:1;min-width:140px"><option value="">Mode de remboursement</option>${['Virement', 'Wero', 'PayPal', 'Espèces', 'Chèque'].map(m => `<option>${m}</option>`).join('')}</select><button class="btn petit" data-act="rembourseAnnulation">Remboursé ✓</button></div>`) : ''}</div>`;
+  if (!estSigne(d) || d.complementDe) return '';
+  if (annulOuvert !== d.id) return '';
+  const r = regleAnnulation(d);
+  return `<div class="carte" style="border:1.5px solid #E3BFB4"><h2 style="margin-top:0">Annuler l’événement</h2>
+    <p>${d.evenement?.date ? `Événement dans <b>${r.jours} jour${r.jours > 1 ? 's' : ''}</b>. ` : ''}${esc(r.texte)}</p>
+    <p class="aide">Selon tes CGP. Le devis passe en « Annulé », l’événement sort de l’agenda et des stats${S.factures.some(f => f.devisId === d.id && !f.avoir) ? ', et un avoir est créé pour la facture' : ''}.</p>
+    <div class="actions"><button class="btn sec" data-act="fermerAnnulation">Ne rien faire</button><button class="btn danger" data-act="confirmerAnnulation">Confirmer l’annulation</button></div></div>`;
+}
+let annulOuvert = null;
 function tousPaiements() {
   const r = [];
   S.devis.forEach(d => r.push(...paiementsDevis(d)));
@@ -1063,7 +1150,7 @@ const checklistFaite = d => checklistDevis(d).every(x => (d.checklist || {})[x.k
 function dateSignature(d) { return (d.reponse?.date || d.signe?.date || d.maj || d.date || '').slice(0, 10); }
 function aFaire() {
   const auj = aujourdhui(), P = params();
-  const sig = S.devis.filter(estSigne);
+  const sig = S.devis.filter(d => estSigne(d) && !d.complementDe);
   const dans = (d, a, b) => d.evenement?.date && d.evenement.date >= plusJours(auj, a) && d.evenement.date <= plusJours(auj, b);
   return {
     relances: devisARelancer(),
@@ -1074,11 +1161,13 @@ function aFaire() {
     cautions: sig.filter(d => cautionDemandee(d) && d.caution?.recue && !d.caution?.rendue && d.evenement?.date && d.evenement.date < auj),
     cautionsAttendues: sig.filter(d => cautionDemandee(d) && !d.caution?.recue && dans(d, 0, 7)),
     fiches: CFG && !CFG.local ? sig.filter(d => !d.fiche && dans(d, 0, +P.ficheJours || 14) && (!d.ficheEnvoyee || (dans(d, 0, 8) && !d.ficheRelance))) : [],
+    remboursements: S.devis.filter(d => d.statut === 'Annulé' && d.annulation && +d.annulation.montantRembourse > 0 && !d.annulation.rembourse),
+    demandes: S.devis.filter(d => d.demande && d.statut === 'Brouillon' && !d.envoyeLe && !d.demandeTraitee),
     optionsDemandees: sig.filter(d => (d.fiche?.reponses?.options || []).length && !d.optionsTraitees),
     urssaf: declarationEnAttente()
   };
 }
-function nbAFaire(a) { return a.fiches.length + a.optionsDemandees.length + a.cautionsAttendues.length + a.relances.length + a.acomptes.length + a.j3.length + a.materiel.length + a.apres.length + a.cautions.length + (a.urssaf ? 1 : 0); }
+function nbAFaire(a) { return a.remboursements.length + a.demandes.length + a.fiches.length + a.optionsDemandees.length + a.cautionsAttendues.length + a.relances.length + a.acomptes.length + a.j3.length + a.materiel.length + a.apres.length + a.cautions.length + (a.urssaf ? 1 : 0); }
 function boutonsMessage(d, type) {
   const tel = d.client?.telephone, mail = d.client?.email;
   return `${tel ? `<button class="btn petit" data-act="envoyerMsg" data-v="${d.id}" data-type="${type}" data-mode="whatsapp">WhatsApp</button>` : ''}
@@ -1092,7 +1181,9 @@ function vueAFaire() {
   let h = `<button class="retour" data-act="retour" data-v="#accueil">‹ Agenda</button><div class="entete"><h1>À faire</h1></div>`;
   if (a.urssaf) h += `<h2>Déclaration URSSAF</h2><div class="carte"><div class="opt" style="border:0;padding:0"><div class="l">Chiffre d’affaires à déclarer · ${esc(a.urssaf.libelle)}<small>À déclarer sur autoentrepreneur.urssaf.fr avant le ${frDate(a.urssaf.limite)}</small></div><b style="font-size:22px">${euro(a.urssaf.montant)}</b></div>
     <div class="actions" style="margin-top:10px"><a class="btn sec" href="#recettes">Voir le détail</a><button class="btn" data-act="declare" data-v="${a.urssaf.cle}">C’est déclaré ✓</button></div></div>`;
-  h += titre('Options demandées dans la fiche', a.optionsDemandees.length) + `<div class="liste">${a.optionsDemandees.map(d => carte(d, `${evt(d)} · ${d.fiche.reponses.options.map(esc).join(', ')}`, `<a class="btn sec petit" href="#devis/${d.id}">Voir le devis</a><button class="btn petit" data-act="optionsTraitees" data-v="${d.id}">Traité ✓</button>`)).join('')}</div>`;
+  h += titre('Nouvelles demandes de devis', a.demandes.length) + `<div class="liste">${a.demandes.map(d => carte(d, `Reçue le ${frDate(d.demande.date.slice(0, 10))} · ${esc([d.evenement?.type, d.evenement?.date ? frDate(d.evenement.date) : '', d.evenement?.lieu].filter(Boolean).join(' · '))}`, `<a class="btn petit" href="#devis/${d.id}">Préparer le devis</a><button class="btn sec petit" data-act="ignorer" data-v="${d.id}" data-type="demandeTraitee">Ignorer</button>`)).join('')}</div>`;
+  h += titre('Remboursements à faire', a.remboursements.length) + `<div class="liste">${a.remboursements.map(d => carte(d, `Annulé le ${frDate(d.annulation.date)} · à rembourser ${euro(d.annulation.montantRembourse)}`, `<a class="btn petit large" href="#devis/${d.id}">Ouvrir</a>`)).join('')}</div>`;
+  h += titre('Options demandées dans la fiche', a.optionsDemandees.length) + `<div class="liste">${a.optionsDemandees.map(d => carte(d, `${evt(d)} · ${d.fiche.reponses.options.map(esc).join(', ')}`, `<button class="btn petit" data-act="complement" data-v="${d.id}">Créer le devis complémentaire</button><button class="btn sec petit" data-act="optionsTraitees" data-v="${d.id}">Déjà traité</button>`)).join('')}</div>`;
   h += titre('Fiche de personnalisation', a.fiches.length) + `<div class="liste">${a.fiches.map(d => carte(d, `${evt(d)} · ${d.ficheEnvoyee ? 'envoyée le ' + frDate(d.ficheEnvoyee.slice(0, 10)) + ', pas encore remplie : relancer ?' : 'à envoyer au client'}`, boutonsMessage(d, 'fiche') + `<button class="btn sec petit large" data-act="ignorer" data-v="${d.id}" data-type="${d.ficheEnvoyee ? 'ficheRelance' : 'ficheEnvoyee'}">Ne pas envoyer</button>`)).join('')}</div>`;
   h += titre('Préparer le matériel', a.materiel.length) + `<div class="liste">${a.materiel.map(d => carte(d, `${evt(d)} · check-list incomplète`, `<a class="btn large petit" href="#devis/${d.id}">Ouvrir la check-list</a>`)).join('')}</div>`;
   h += titre('Message J-3 (rappel avant l’événement)', a.j3.length) + `<div class="liste">${a.j3.map(d => carte(d, evt(d), boutonsMessage(d, 'j3') + `<button class="btn sec petit large" data-act="ignorer" data-v="${d.id}" data-type="msgJ3">Ne pas envoyer</button>`)).join('')}</div>`;
@@ -1238,7 +1329,7 @@ function vueStats() {
 
 // ---------- suivi des consommables (compteur de l'imprimante, relevé sur chaque événement) ----------
 function evenementsConso() {
-  return S.devis.filter(d => estSigne(d) && d.evenement?.date).sort((a, b) => a.evenement.date.localeCompare(b.evenement.date));
+  return S.devis.filter(d => estSigne(d) && !d.complementDe && d.evenement?.date).sort((a, b) => a.evenement.date.localeCompare(b.evenement.date));
 }
 function etatKit() {
   const C = params().conso, evs = evenementsConso();
@@ -1485,12 +1576,16 @@ function vueReglages() {
     ${champ('ficheJours', 'Proposer la fiche de personnalisation (jours avant l’événement)', 'number')}
     ${champ('msgFiche', 'Message avec la fiche de personnalisation ({fiche} = lien)', 'textarea')}${champ('msgFicheRelance', 'Relance de la fiche', 'textarea')}
     ${champ('msgApres', 'Message après l’événement ({galerie}, {avis})', 'textarea')}
-    ${champ('lienAvis', 'Lien pour laisser un avis Google', 'url')}</div>
+    ${champ('lienAvis', 'Lien pour laisser un avis Google', 'url')}
+    ${champ('lienPaiement', 'Lien de paiement de l’acompte (PayPal.me, Lydia, SumUp… facultatif)', 'url')}</div>
   <div class="carte"><h2 style="margin-top:0">Check-list matériel</h2>
     ${champ('checklist', 'Une ligne par élément (livre d’or, clé USB, fond et animateur s’ajoutent selon les options)', 'textarea')}</div>
   <div class="carte"><h2 style="margin-top:0">URSSAF</h2>
     <label class="champ"><span>Fréquence de déclaration</span><select data-k="declaration">${['trimestrielle', 'mensuelle'].map(x => `<option ${x === brouillon.declaration ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
   <button class="btn" style="width:100%" data-act="sauverParams">Enregistrer les réglages</button>
+  ${lienDemande() ? `<div class="carte" style="margin-top:16px"><h2 style="margin-top:0">Ta page de demande de devis</h2>
+    <p class="aide" style="margin-top:0">À mettre dans ta bio Instagram, sur ton site ou à envoyer aux prospects : ils indiquent leur date (avec la disponibilité en direct), leur formule et leurs coordonnées, et un brouillon de devis se crée tout seul dans l’appli.</p>
+    <div class="actions"><button class="btn sec" data-act="copierDemande">🔗 Copier le lien</button><a class="btn sec" href="${esc(lienDemande())}" target="_blank" rel="noopener">Voir la page</a></div></div>` : ''}
   <div class="carte" style="margin-top:16px"><h2 style="margin-top:0">Connexion</h2>
     <p class="aide" style="margin-top:0">${CFG.local ? 'Mode essai : les données sont seulement sur cet appareil.' : 'Relié au classeur Google Sheets.'}</p>
     <div class="actions">
@@ -1620,6 +1715,7 @@ async function fairePDF(genre, o, K = 0) {
   y += bh + 13 - 2.5 * K;
 
   // ---------- événement ----------
+  if (!o.avoir) {
   titre('Informations sur l’évènement');
   const ev = o.evenement || {};
   const horaires = ev.heureDebut || ev.heureFin ? `${(ev.heureDebut || '?').replace(':', 'h')} – ${(ev.heureFin || '?').replace(':', 'h')}` : '';
@@ -1639,6 +1735,7 @@ async function fairePDF(genre, o, K = 0) {
   }
   y += 6 - 1.5 * K;
 
+  }
   // ---------- prestations ----------
   titre('Description de la prestation');
   const lignes = lignesPDF(o, K >= 1);
@@ -1749,6 +1846,11 @@ async function fairePDF(genre, o, K = 0) {
     }
   } else {
     // ---------- facture : paiements ----------
+    if (o.avoir) {
+      titre('Avoir');
+      paragraphe(`Le présent avoir annule ${-o.total >= (S.factures.find(x => x.id === o.factureRef)?.total || 0) - 0.01 ? 'la totalité' : 'une partie'} de la facture ${o.factureNumero}, pour un montant de ${euro(-o.total)}.${o.rembourse ? ` Cette somme a été remboursée le ${frDate(o.rembourseDate)}${o.modeRemboursement ? ' par ' + o.modeRemboursement.toLowerCase() : ''}.` : ''}`);
+      if (o.notes) paragraphe('Motif : ' + o.notes);
+    } else {
     titre('Règlement');
     const boite = (x, lab, montant, sous) => {
       doc.setFillColor(...BE); doc.roundedRect(x, y, bw, 25, 3, 3, 'F');
@@ -1767,6 +1869,7 @@ async function fairePDF(genre, o, K = 0) {
     if (P.mentionsFacture) infos.push(P.mentionsFacture);
     infos.forEach(s => paragraphe(s));
     if (o.notes) { y += 3; titre('Remarques'); paragraphe(o.notes); }
+    }
   }
 
   // ---------- pied de page ----------
@@ -1789,7 +1892,7 @@ async function fairePDFAjuste(genre, o) {
 const INCLUS_PDF = ['Photos numériques', 'Impression photos illimitées', 'GIF animés', 'Galerie en ligne', 'Accessoires', 'Cadre personnalisé'];
 function lignesPDF(o, regrouper) {
   const F = FORMULES[o.formule];
-  if (!F) return (o.lignes || []).map(l => ({ t: l.designation + (l.detail && !/^Inclus|^Option/.test(l.detail) ? ' (' + l.detail + ')' : ''), v: euro(l.montant) }));
+  if (!F) return (o.lignes || calcul(o).lignes).map(l => ({ t: l.designation + (l.detail && !/^Inclus|^Option/.test(l.detail) ? ' (' + l.detail + ')' : ''), v: euro(l.montant) }));
   const P = prix(), op = o.options || {}, L = [];
   const nomPack = o.formule.charAt(0) + o.formule.slice(1).toLowerCase();
   L.push({ t: `Pack ${nomPack} (${F.heures}h)`, v: euro(P[o.formule]) });
@@ -1990,10 +2093,128 @@ function blocFiche(d) {
     ['Contact jour J', [r.contactNom, r.contactTel].filter(Boolean).join(' · ')], ['Remarques', r.remarques]].filter(x => x[1]);
   return `<div class="carte"><h2 style="margin-top:0">Fiche de personnalisation</h2>
     <p class="aide" style="margin-top:0">Remplie le ${frDate(f.date.slice(0, 10))}${(f.fichiers || []).length ? ` · inspiration : ${f.fichiers.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">fichier ${i + 1}</a>`).join(', ')}` : ''}</p>
-    ${(r.options || []).length ? `<div class="reco alerte" style="margin:0 0 10px">➕ <b>Options demandées</b> : ${r.options.map(esc).join(', ')}${d.optionsTraitees ? ' · traité ✓' : ''}</div>` : ''}
+    ${(r.options || []).length ? `<div class="reco alerte" style="margin:0 0 10px">➕ <b>Options demandées</b> : ${r.options.map(esc).join(', ')}${d.optionsTraitees ? ' · traité ✓' : ''}
+      ${!d.optionsTraitees ? `<div class="actions" style="margin-top:8px"><button class="btn petit large" data-act="complement" data-v="${d.id}">Créer le devis complémentaire</button></div>` : ''}${S.devis.filter(x => x.complementDe === d.id).map(x => `<br><a href="#devis/${x.id}">Devis complémentaire ${esc(x.numero)} · ${esc(x.statut)}</a>`).join('')}</div>` : ''}
     ${lignes.map(([k, v]) => `<div class="opt"><div class="l">${k}<small style="font-size:14.5px;color:var(--texte);white-space:pre-wrap">${esc(v)}</small></div></div>`).join('')}
     ${r.contactTel ? `<div class="actions" style="margin-top:10px"><a class="btn sec petit large" href="tel:${esc(String(r.contactTel).replace(/[^\d+]/g, ''))}">Appeler le contact du jour J</a></div>` : ''}
   </div>`;
+}
+
+// =====================================================================
+//   PAGE PUBLIQUE « DEMANDE DE DEVIS »   #demande/<adresse du script en base64>
+// =====================================================================
+function lienDemande() { return CFG && !CFG.local && CFG.url ? `${location.origin}${location.pathname}#demande/${b64url(CFG.url)}` : ''; }
+async function modeDemande() {
+  document.body.classList.add('sans-nav', 'signer');
+  const api = location.hash.slice(1).split('/')[1];
+  $('#app').innerHTML = '<div class="vide" style="padding-top:80px">Chargement…</div>';
+  try {
+    SIGN = { api: deB64url(api) };
+    const r = await apiPublique('demandeInfos', {});
+    S = { clients: [], devis: [], factures: [], depenses: [], params: r.params || {} };
+    rendreDemande();
+  } catch (e) {
+    $('#app').innerHTML = `<div class="sg-carte" style="text-align:center"><img src="icons/logo.png" alt="Memoria Events" class="sg-logo"><h1>Page indisponible</h1><p>Le formulaire est momentanément indisponible. Contactez-nous directement, nous vous répondrons rapidement.</p></div>`;
+  }
+}
+function rendreDemande(fini) {
+  const P = params(), E = P.entreprise, px = P.prix, logo = '<img src="icons/logo.png" alt="Memoria Events" class="sg-logo">';
+  const contact = [E.telephone, E.email].filter(Boolean).map(esc).join(' · ');
+  if (fini) {
+    $('#app').innerHTML = `<div class="sg-carte" style="text-align:center">${logo}<div class="sg-ok">✓</div><h1>Merci pour votre demande !</h1>
+      <p>Nous l’étudions et revenons vers vous très vite avec votre devis personnalisé.</p><p class="aide">${esc(E.nom || 'Memoria Events')}${contact ? ' · ' + contact : ''}</p></div>`;
+    return;
+  }
+  const cartes = Object.keys(FORMULES).map(k => `<label class="sg-pack"><input type="radio" name="formule" value="${k}" ${k === 'ESSENTIEL' ? 'checked' : ''}><span><b>${k}</b><em>${euro(px[k]).replace(',00', '')}</em><small>${FORMULES[k].heures} h${FORMULES[k].plus.length ? ' · + ' + FORMULES[k].plus.map(o => OPTIONS[o]).join(', ') : ''}</small></span></label>`).join('');
+  $('#app').innerHTML = `
+  <div class="sg-carte" style="text-align:center">${logo}<h1>Demande de devis</h1>
+    <p>Photobooth avec impressions illimitées, GIF animés, galerie en ligne, cadre personnalisé et accessoires. Dites-nous en plus sur votre événement !</p></div>
+  <form id="demande">
+  <div class="sg-carte"><h2>Votre événement</h2>
+    <label class="champ"><span>Date de l’événement</span><input type="date" name="date" required></label>
+    <div id="dispo"></div>
+    <div class="grille adapt">
+      <label class="champ"><span>Type d’événement</span><select name="type"><option value=""></option>${TYPES_EVT.map(t => `<option>${esc(t)}</option>`).join('')}</select></label>
+      <label class="champ"><span>Nombre approximatif d’invités</span><input type="number" name="invites" min="0" inputmode="numeric"></label>
+      <label class="champ"><span>Début</span><input type="time" name="heureDebut"></label>
+      <label class="champ"><span>Fin</span><input type="time" name="heureFin"></label>
+    </div>
+    <label class="champ"><span>Lieu (adresse ou ville)</span><input name="lieu" required></label>
+  </div>
+  <div class="sg-carte"><h2>Votre formule</h2>
+    <div class="sg-packs">${cartes}</div>
+    <div class="sg-lab" style="margin-top:14px">Options</div>
+    <div id="opts"></div>
+    <label class="champ" style="margin-top:6px"><span>Animateur sur place</span><select name="animateur"><option value="0">Non merci</option>${[4, 6, 8].map(h => `<option value="${h}">${h} h (${euro(px['anim' + h]).replace(',00', '')})</option>`).join('')}</select></label>
+    <div class="sg-total" style="margin-top:10px"><span>Estimation</span><b id="estim"></b></div>
+    <p class="aide" style="margin-top:-4px">Hors frais de déplacement (30 premiers km offerts autour d’Argenteuil). Le devis définitif vous sera envoyé.</p>
+  </div>
+  <div class="sg-carte"><h2>Vos coordonnées</h2>
+    <div class="grille adapt">
+      <label class="champ"><span>Prénom</span><input name="prenom" required autocomplete="given-name"></label>
+      <label class="champ"><span>Nom</span><input name="nom" required autocomplete="family-name"></label>
+      <label class="champ"><span>E-mail</span><input type="email" name="email" required autocomplete="email"></label>
+      <label class="champ"><span>Téléphone</span><input type="tel" name="telephone" inputmode="tel" autocomplete="tel"></label>
+    </div>
+    <label class="champ"><span>Un message, une question ? (facultatif)</span><textarea name="message"></textarea></label>
+    <input name="site" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+    <label class="sg-coche"><input type="checkbox" name="rgpd" required><span>J’accepte que mes informations soient utilisées pour traiter ma demande de devis.</span></label>
+    <button class="btn" type="submit" style="width:100%">Envoyer ma demande</button>
+    <p class="aide" id="demMsg" style="text-align:center"></p>
+  </div></form>
+  <p class="aide" style="text-align:center">${esc(E.nom || 'Memoria Events')}${contact ? ' · ' + contact : ''}</p>`;
+  const form = $('#demande');
+  const maj = () => {
+    const F = FORMULES[form.formule.value], fd = new FormData(form);
+    $('#opts').innerHTML = Object.keys(OPTIONS).map(k => {
+      const inclus = F.plus.includes(k), coche = inclus || fd.get('o_' + k);
+      return `<label class="sg-coche"><input type="checkbox" name="o_${k}" ${coche ? 'checked' : ''} ${inclus ? 'disabled' : ''}><span>${OPTIONS[k]} <span class="aide" style="margin:0">(${inclus ? 'inclus' : euro(px[k]).replace(',00', '')})</span></span></label>`;
+    }).join('');
+    const d = { formule: form.formule.value, options: { animateur: +form.animateur.value, livreOr: !!form.o_livreOr?.checked, cle: !!form.o_cle?.checked, fond: !!form.o_fond?.checked } };
+    $('#estim').textContent = euro(calcul(d).total);
+  };
+  maj();
+  form.addEventListener('change', e => {
+    if (e.target.name === 'formule' || e.target.name === 'animateur' || e.target.name?.startsWith('o_')) maj();
+    if (e.target.name === 'date' && e.target.value) {
+      const z = $('#dispo'); z.innerHTML = '<p class="aide">Vérification de la disponibilité…</p>';
+      apiPublique('demandeInfos', { date: e.target.value }).then(r => {
+        z.innerHTML = r.libre ? '<div class="reco" style="margin:-4px 0 12px">✓ Bonne nouvelle, nous sommes disponibles à cette date !</div>'
+          : '<div class="reco alerte" style="margin:-4px 0 12px">Cette date est déjà réservée. Vous pouvez tout de même envoyer votre demande : nous vous recontacterons.</div>';
+      }).catch(() => { z.innerHTML = ''; });
+    }
+  });
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const fd = new FormData(form), msg = $('#demMsg'), b = form.querySelector('button[type=submit]');
+    if (!fd.get('email') && !fd.get('telephone')) { msg.textContent = 'Indiquez au moins un e-mail ou un téléphone.'; return; }
+    b.disabled = true; msg.textContent = 'Envoi…';
+    try {
+      await apiPublique('demandeDevis', {
+        piege: fd.get('site') || '', date: fd.get('date'), type: fd.get('type'), lieu: fd.get('lieu'), heureDebut: fd.get('heureDebut'), heureFin: fd.get('heureFin'),
+        invites: fd.get('invites'), formule: fd.get('formule'), animateur: +fd.get('animateur'), livreOr: !!fd.get('o_livreOr'), cle: !!fd.get('o_cle'), fond: !!fd.get('o_fond'),
+        message: fd.get('message'), client: { prenom: fd.get('prenom'), nom: fd.get('nom'), email: fd.get('email'), telephone: fd.get('telephone') }
+      });
+      rendreDemande(true); window.scrollTo(0, 0);
+    } catch (e) { b.disabled = false; msg.textContent = /Trop de demandes/.test(e.message) ? e.message : 'L’envoi n’a pas pu aboutir. Réessayez ou contactez-nous directement.'; }
+  });
+}
+
+// =====================================================================
+//   DEVIS COMPLÉMENTAIRE (options demandées dans la fiche)
+// =====================================================================
+function creerComplement(d) {
+  const r = d.fiche?.reponses || {}, demandes = r.options || [], F = FORMULES[d.formule] || { heures: 4 };
+  const c = nouveauDevis(null, d.evenement?.date || '');
+  Object.assign(c, {
+    clientId: d.clientId, client: clone(d.client), evenement: clone(d.evenement || {}), formule: '', complementDe: d.id, complementNumero: d.numero, km: '', trajets: 'auto',
+    notes: `Devis complémentaire au devis ${d.numero} : options ajoutées à votre réservation.`,
+    options: { animateur: demandes.includes('Animateur') ? (F.heures || 4) : 0, livreOr: demandes.includes('Livre d’or'), cle: demandes.includes('Clé USB'), fond: demandes.includes('Fond décoratif'), heuresSup: 0 }
+  });
+  c.total = calcul(c).total;
+  enregistrer('devis', c);
+  d.optionsTraitees = aujourdhui(); enregistrer('devis', d);
+  return c;
 }
 
 let SIGN = null; // { id, t, api, devis, etat }
@@ -2028,6 +2249,7 @@ function rendreSigner(etat) {
       <div class="sg-ok">✓</div><h1>Merci ${esc(d.client?.prenom || '')} !</h1>
       <p>Votre devis est signé${rep?.date ? ' depuis le ' + frDate(rep.date.slice(0, 10)) : ''}.${d.client?.email ? ' Une copie vous a été envoyée par e-mail.' : ''}</p>
       <div class="sg-bloc" style="text-align:left"><b>Pour confirmer définitivement votre date</b>, il reste à régler l’acompte de <b>${euro(c.acompte)}</b> (${P.acompte} %) par Wero, virement bancaire ou PayPal.
+      ${P.lienPaiement ? `<a class="btn" style="width:100%;margin-top:12px" href="${esc(P.lienPaiement)}" target="_blank" rel="noopener">Payer l’acompte en ligne</a>` : ''}
       ${P.iban ? `<div style="margin-top:8px">IBAN : <b>${esc(P.iban)}</b></div>` : ''}${E.telephone ? `<div style="margin-top:8px">Wero / PayPal : contactez-nous au ${esc(E.telephone)}</div>` : ''}</div>
       <button class="btn sec" data-act="sgPdf">Télécharger mon devis</button>
       <p class="aide">${esc(E.nom || 'Memoria Events')}${contact ? ' · ' + contact : ''}</p></div>`;
@@ -2132,7 +2354,7 @@ function message(modele, o) {
     .replace(/\{acompte\}/g, () => euro(calcul(o).acompte)).replace(/\{lieu\}/g, o.evenement?.lieu || 'à confirmer')
     .replace(/\{installation\}/g, frDT(o.evenement?.miseDispo) || 'horaire à confirmer')
     .replace(/\{horaires\}/g, o.evenement?.heureDebut || o.evenement?.heureFin ? `${(o.evenement.heureDebut || '?').replace(':', 'h')} – ${(o.evenement.heureFin || '?').replace(':', 'h')}` : 'à confirmer')
-    .replace(/\{galerie\}/g, o.evenement?.galerie || '(lien de la galerie)').replace(/\{avis\}/g, params().lienAvis || '').replace(/\{caution\}/g, () => euro(params().caution)).replace(/\{fiche\}/g, () => (o.lien || CFG?.url ? lienFiche(o) : ''));
+    .replace(/\{galerie\}/g, o.evenement?.galerie || '(lien de la galerie)').replace(/\{avis\}/g, params().lienAvis || '').replace(/\{caution\}/g, () => euro(params().caution)).replace(/\{fiche\}/g, () => (o.lien || CFG?.url ? lienFiche(o) : '')).replace(/\{paiement\}/g, () => params().lienPaiement ? '\n\nVous pouvez le régler directement en ligne ici : ' + params().lienPaiement : '');
 }
 function telecharger(blob, nom) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom;
@@ -2189,11 +2411,11 @@ async function actionPDF(mode) {
   if (devis && !validerDevis()) return;
   if (!devis) sauverFactureBrouillon(true);
   const o = devis ? S.devis.find(x => x.id === brouillon.id) : S.factures.find(x => x.id === brouillon.id);
-  const doc0 = await fairePDFAjuste(devis ? 'DEVIS' : 'FACTURE', o);
+  const doc0 = await fairePDFAjuste(devis ? 'DEVIS' : o.avoir ? 'AVOIR' : 'FACTURE', o);
   // devis : les conditions générales (cgp.pdf) sont ajoutées à la fin du PDF
   const octets = devis && params().joindreCGP !== false ? await avecCGP(doc0) : new Uint8Array(doc0.output('arraybuffer'));
   const doc = { output: t => t === 'blob' ? new Blob([octets], { type: 'application/pdf' }) : 'data:application/pdf;base64,' + enBase64(octets) };
-  const nom = `${devis ? 'Devis' : 'Facture'} ${o.numero} - ${nomClient(o.client)}.pdf`.replace(/[\\/:*?"<>|]/g, '');
+  const nom = `${devis ? 'Devis' : o.avoir ? 'Avoir' : 'Facture'} ${o.numero} - ${nomClient(o.client)}.pdf`.replace(/[\\/:*?"<>|]/g, '');
   const P = params(), msg = devis ? avecLien(message(P.msgDevis, o), o) : message(P.msgFacture, o);
   const marquerEnvoye = () => { if (devis && !o.envoyeLe) { o.envoyeLe = new Date().toISOString(); enregistrer('devis', o); brouillon.envoyeLe = o.envoyeLe; } if (devis && o.statut === 'Brouillon') { o.statut = 'Envoyé'; enregistrer('devis', o); brouillon.statut = 'Envoyé'; const s = document.querySelector('[data-k="statut"]'); if (s) s.value = 'Envoyé'; } };
 
@@ -2241,6 +2463,7 @@ async function actionPDF(mode) {
 
 function sauverFactureBrouillon(silencieux) {
   const f = brouillon;
+  if (f.avoir) { if (f.rembourse && !f.rembourseDate) f.rembourseDate = aujourdhui(); f.statut = statutFacture(f); enregistrer('factures', clone(f)); if (!silencieux) { toast('Avoir enregistré'); rendre(); } return; }
   if (f.acomptePaye && !f.acompteDate) f.acompteDate = aujourdhui();
   if (f.soldePaye && !f.soldeDate) f.soldeDate = aujourdhui();
   f.statut = statutFacture(f);
@@ -2304,7 +2527,26 @@ const ACT = {
   },
   supprimerDevis: () => { if (confirm('Supprimer définitivement ce devis ?')) { effacer('devis', brouillon.id); toast('Devis supprimé'); aller('#devis'); } },
   sauverFacture: () => sauverFactureBrouillon(false),
-  supprimerFacture: () => { if (confirm('Supprimer définitivement cette facture ?')) { effacer('factures', brouillon.id); toast('Facture supprimée'); aller('#factures'); } },
+  complement: el => { const c = creerComplement(S.devis.find(x => x.id === el.dataset.v)); toast('Devis complémentaire ' + c.numero + ' créé'); aller('#devis/' + c.id); },
+  copierDemande: async () => { const l = lienDemande(); try { await navigator.clipboard.writeText(l); toast('Lien copié'); } catch (e) { prompt('Lien de ta page :', l); } },
+  ouvrirAnnulation: () => { annulOuvert = brouillon.id; const y = window.scrollY; rendre(); window.scrollTo(0, y); setTimeout(() => document.querySelector('[data-act=confirmerAnnulation]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); },
+  fermerAnnulation: () => { annulOuvert = null; rendre(); },
+  confirmerAnnulation: () => {
+    const d = S.devis.find(x => x.id === brouillon.id), r = regleAnnulation(d);
+    d.statut = 'Annulé';
+    d.annulation = { date: aujourdhui(), jours: r.jours, code: r.code, texte: r.texte, montantRembourse: r.rembourse, rembourse: false };
+    let f = S.factures.find(x => x.devisId === d.id && !x.avoir);
+    if (r.code === 'totalite' && !f) { f = creerFacture(d); f.notes = 'Annulation moins de 7 jours avant l’événement : totalité due (conditions générales).'; enregistrer('factures', f); }
+    else if (f) { const m = arrondi(f.total - r.garde); if (m > 0) creerAvoir(f, m, 'Annulation de l’événement le ' + frDate(aujourdhui()), 'devis'); }
+    enregistrer('devis', d); annulOuvert = null; toast('Événement annulé'); rendre();
+  },
+  rembourseAnnulation: () => { const d = S.devis.find(x => x.id === brouillon.id); d.annulation = Object.assign(d.annulation, { rembourse: true, rembourseDate: aujourdhui(), modeRemboursement: $('#annMode')?.value || '' }); enregistrer('devis', d); toast('Remboursement noté ✓'); rendre(); },
+  creerAvoir: () => {
+    const m = +$('#avMontant').value || 0;
+    if (m <= 0) { toast('Indique le montant de l’avoir.'); return; }
+    const a = creerAvoir(S.factures.find(x => x.id === brouillon.id), m, $('#avMotif').value.trim());
+    toast('Avoir ' + a.numero + ' créé'); aller('#facture/' + a.id);
+  },
   sauverClient: () => {
     if (!brouillon.nom && !brouillon.prenom) { toast('Indique au moins un nom.'); return; }
     enregistrer('clients', clone(brouillon)); toast('Client enregistré');
@@ -2398,6 +2640,8 @@ chargerLogo(); chargerCGP();
 if (location.hash.startsWith('#signer/')) {
   Object.assign(ACT, ACT_SIGNER);
   modeSigner();
+} else if (location.hash.startsWith('#demande/')) {
+  modeDemande();
 } else if (location.hash.startsWith('#fiche/')) {
   modeFiche();
 } else {
