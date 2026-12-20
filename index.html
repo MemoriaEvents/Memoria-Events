@@ -216,6 +216,27 @@ textarea{min-height:80px;resize:vertical}
 .tva-j em.maj{background:var(--alerte)}
 .tva-l{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--doux);flex-wrap:wrap}
 .tva.vert .badge{background:#E1E9D8;color:var(--ok)} .tva.orange .badge{background:#F1E2CC;color:#8A5A2B} .tva.rouge .badge{background:#F3DDD6;color:var(--alerte)}
+/* page de signature client */
+body.signer main{max-width:640px;padding-bottom:40px}
+.sg-carte{background:var(--carte);border-radius:20px;box-shadow:var(--ombre);padding:22px 18px;margin:14px 0}
+.sg-logo{display:block;height:64px;margin:4px auto 14px}
+.sg-carte h1{font-size:28px;margin:4px 0 8px}
+.sg-carte p{line-height:1.55}
+.sg-titre{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--ligne);padding-bottom:8px;margin-bottom:10px}
+.sg-titre span{font-family:"Cormorant Garamond",serif;font-size:30px;font-weight:700;letter-spacing:.12em;color:#8B5E48;text-transform:uppercase}
+.sg-infos{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#FBF6EF;border-radius:14px;padding:12px;margin:12px 0}
+.sg-infos span{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--doux)}
+.sg-lignes>div{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--ligne);font-size:15px}
+.sg-lignes>div.sous{font-size:13px;color:var(--doux);padding-left:12px}
+.sg-lignes>div.sous span:last-child{font-style:italic}
+.sg-total{display:flex;justify-content:space-between;align-items:center;background:#8B5E48;color:#fff;border-radius:14px;padding:12px 16px;margin:14px 0 10px}
+.sg-total b{font-family:"Cormorant Garamond",serif;font-size:30px}
+#sgCanvas{width:100%;height:170px;background:#fff;border:1.5px dashed var(--caramel);border-radius:12px;touch-action:none;display:block}
+.sg-choix{margin:14px 0}.sg-choix>span{display:block;font-size:13px;font-weight:500;color:var(--doux);margin-bottom:6px}
+.sg-choix label,.sg-coche{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;margin-bottom:10px;line-height:1.45}
+.sg-choix input,.sg-coche input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:#6B4F3A;-webkit-appearance:auto;appearance:auto;padding:0}
+.sg-ok{width:64px;height:64px;border-radius:50%;background:#E1E9D8;color:var(--ok);font-size:34px;line-height:64px;margin:6px auto}
+.sg-bloc{background:#FBF6EF;border-radius:14px;padding:14px;margin:14px 0;font-size:15px;line-height:1.5}
 #toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(var(--nav) + var(--sab) + 20px);z-index:100;background:var(--brun-f);color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
 #toast.vu{opacity:1;transform:translateX(-50%)}
 .connexion{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
@@ -417,8 +438,8 @@ function enregistrer(type, obj) {
 }
 function effacer(type, id) { S[type] = S[type].filter(x => x.id !== id); garder(); envoyerOp('supprimer', { type, id }); }
 function enregistrerParams(p) { S.params = p; garder(); envoyerOp('params', { params: p }); }
-window.addEventListener('online', () => synchroniser(true));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !brouillon) synchroniser(true); });
+window.addEventListener('online', () => { if (!SIGN) synchroniser(true); });
+document.addEventListener('visibilitychange', () => { if (!SIGN && document.visibilityState === 'visible' && !brouillon) synchroniser(true); });
 
 // ---------- calculs ----------
 function fraisKm(km) {
@@ -490,7 +511,7 @@ function resteFacture(f) { return f.soldePaye ? 0 : arrondi(f.total - (f.acompte
 
 // ---------- navigation ----------
 let brouillon = null, typeBrouillon = null, moisCal = null, jourSel = null, filtreDevis = 'Tous', rechDevis = '', rechClients = '';
-window.addEventListener('hashchange', rendre);
+window.addEventListener('hashchange', () => { if (!SIGN) rendre(); });
 function aller(h) { if (location.hash === h) rendre(); else location.hash = h; }
 
 function rendre() {
@@ -665,7 +686,8 @@ function vueDevis(id) {
     <select data-k="statut" style="width:auto">${STATUTS_DEVIS.map(s => `<option ${s === brouillon.statut ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
   ${brouillon.statut === 'Signé' && brouillon.evenement?.date && brouillon.evenement.date <= aujourdhui() ? `<div class="reco" style="display:flex;align-items:center;gap:10px;justify-content:space-between"><span>L’événement est passé : tout s’est bien déroulé ?</span><button class="btn petit" data-act="realiser">✓ Marquer réalisé</button></div>` : ''}
   ${brouillon.statut === 'Réalisé' ? `<div class="signe">✓ Événement réalisé${brouillon.realiseLe ? ' (finalisé le ' + frDate(brouillon.realiseLe) + ')' : ''}</div>` : ''}
-  ${brouillon.signe ? `<div class="signe">✓ Devis signé importé le ${frDate(brouillon.signe.date)} · <a href="${esc(brouillon.signe.url)}" target="_blank" rel="noopener">Ouvrir</a></div>` : ''}
+  ${brouillon.reponse ? (brouillon.reponse.accepte ? `<div class="signe">✍️ Signé en ligne le ${frDate(brouillon.reponse.date.slice(0, 10))} par ${esc(brouillon.reponse.nom || '')} · droit à l’image : ${brouillon.reponse.droitImage ? 'oui' : 'non'}${brouillon.signe?.url ? ` · <a href="${esc(brouillon.signe.url)}" target="_blank" rel="noopener">PDF signé</a>` : ''}</div>` : `<div class="reco alerte">✗ Refusé en ligne le ${frDate(brouillon.reponse.date.slice(0, 10))}${brouillon.reponse.motif ? ' : « ' + esc(brouillon.reponse.motif) + ' »' : ''}</div>`) : ''}
+  ${brouillon.signe && !brouillon.reponse?.accepte ? `<div class="signe">✓ Devis signé importé le ${frDate(brouillon.signe.date)} · <a href="${esc(brouillon.signe.url)}" target="_blank" rel="noopener">Ouvrir</a></div>` : ''}
 
   <div class="carte">
     <h2 style="margin-top:0">Client</h2>
@@ -709,6 +731,7 @@ function vueDevis(id) {
     <button class="btn sec" data-act="pdf" data-v="mail">Envoyer par e-mail</button>
     <button class="btn sec" data-act="pdf" data-v="partager">WhatsApp / Partager</button>
     <button class="btn sec" data-act="importer">Importer le devis signé</button>
+    ${CFG && !CFG.local ? '<button class="btn sec large" data-act="copierLien">🔗 Copier le lien de signature</button>' : ''}
     ${existe ? `<button class="btn contour large" data-act="facturer">${fac ? 'Voir la facture ' + esc(fac.numero) : 'Créer la facture'}</button>` : ''}
     ${existe ? '<button class="btn danger large" data-act="supprimerDevis">Supprimer ce devis</button>' : ''}
   </div>
@@ -1457,16 +1480,18 @@ async function fairePDF(genre, o, K = 0) {
     y += 6 - 1.5 * K;
 
     titre('Autorisation du droit à l’image');
-    const caseTexte = s => {
+    const SIG = o._sig;
+    const caseTexte = (s, coche) => {
       police('helvetica', 'normal', 10, TX);
       const l = decoupe(s, CW - 6);
       place(l.length * 5 + 3);
       doc.setDrawColor(...TX); doc.setLineWidth(0.25); doc.rect(M + 0.5, y - 2.8, 2.9, 2.9);
+      if (coche) { doc.setLineWidth(0.45); doc.line(M + 1, y - 2.3, M + 2.9, y - 0.4); doc.line(M + 2.9, y - 2.3, M + 1, y - 0.4); }
       justifie(l, M + 5.5, y, CW - 6, 1.45 - 0.05 * K);
       y += l.length * (5 - 0.25 * K) + 2.5 - 0.4 * K;
     };
-    caseTexte(`J’autorise ${nomE} à utiliser des photographies de l’installation du photobooth réalisées lors de mon événement à des fins de communication (site internet, réseaux sociaux, supports promotionnels).`);
-    caseTexte(`Je n’autorise pas ${nomE} à utiliser des photographies de mon événement à des fins de communication.`);
+    caseTexte(`J’autorise ${nomE} à utiliser des photographies de l’installation du photobooth réalisées lors de mon événement à des fins de communication (site internet, réseaux sociaux, supports promotionnels).`, SIG && SIG.droitImage);
+    caseTexte(`Je n’autorise pas ${nomE} à utiliser des photographies de mon événement à des fins de communication.`, SIG && !SIG.droitImage);
     y += 1;
     paragraphe('Les photographies publiées respecteront la vie privée des participants. Les visages des enfants seront systématiquement masqués ou rendus non identifiables avant toute publication.');
     y += 1;
@@ -1478,6 +1503,14 @@ async function fairePDF(genre, o, K = 0) {
     doc.setDrawColor(...BORD); doc.setLineWidth(0.35);
     doc.roundedRect(M, y, bw, 25 - 2 * K, 3, 3); doc.roundedRect(bx2, y, bw, 25 - 2 * K, 3, 3);
     police('helvetica', 'bold', 7.5, BR2); espace('Signature du client', M + 4, y + 7); espace('Signature du prestataire', bx2 + 4, y + 7);
+    if (SIG) {
+      const hb = 25 - 2 * K;
+      try { doc.addImage(SIG.img, 'PNG', M + 4, y + 8.5, Math.min(bw - 8, (hb - 13) * 3), hb - 13); } catch (e) { }
+      const dt = new Date(SIG.date), hh = String(dt.getHours()).padStart(2, '0') + 'h' + String(dt.getMinutes()).padStart(2, '0');
+      police('helvetica', 'normal', 6.5, GR);
+      const ls = doc.splitTextToSize(tx(`Bon pour accord – signé en ligne par ${SIG.nom} le ${dt.toLocaleDateString('fr-FR')} à ${hh}`), bw - 8);
+      doc.text(ls, M + 4, y + hb - 1.6 - (ls.length - 1) * 2.6);
+    }
   } else {
     // ---------- facture : paiements ----------
     titre('Règlement');
@@ -1565,6 +1598,155 @@ function telWa(t) {
   if (t.startsWith('0')) return '33' + t.slice(1);
   return t;
 }
+// =====================================================================
+//   PAGE DE SIGNATURE EN LIGNE (ouverte par le client via son lien)
+//   #signer/<id du devis>/<jeton>/<adresse du script en base64>
+// =====================================================================
+const b64url = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const deB64url = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+function jeton() { const a = new Uint8Array(18); crypto.getRandomValues(a); return Array.from(a, x => x.toString(36).padStart(2, '0')).join('').slice(0, 24); }
+// lien de signature d'un devis (créé une seule fois)
+function lienSignature(o) {
+  if (!CFG || CFG.local || !CFG.url) return '';
+  if (!o.lien || !o.lien.token) { o.lien = { token: jeton(), cree: new Date().toISOString() }; enregistrer('devis', o); if (brouillon && brouillon.id === o.id) brouillon.lien = o.lien; }
+  return `${location.origin}${location.pathname}#signer/${o.id}/${o.lien.token}/${b64url(CFG.url)}`;
+}
+function avecLien(msg, o) {
+  const l = lienSignature(o);
+  if (!l) return msg.replace(/\{lien\}/g, '');
+  if (/\{lien\}/.test(msg)) return msg.replace(/\{lien\}/g, l);
+  return msg + `\n\nVous pouvez consulter votre devis et le signer en ligne ici :\n${l}`;
+}
+
+let SIGN = null; // { id, t, api, devis, etat }
+async function apiPublique(action, d) {
+  const r = await fetch(SIGN.api, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, d }) });
+  const x = await r.json();
+  if (!x.ok) throw new Error(x.e || 'Erreur');
+  return x.r;
+}
+async function modeSigner() {
+  document.body.classList.add('sans-nav', 'signer');
+  const [, id, t, api] = location.hash.slice(1).split('/');
+  const app = $('#app');
+  app.innerHTML = '<div class="vide" style="padding-top:80px">Chargement de votre devis…</div>';
+  try {
+    SIGN = { id, t, api: deB64url(api) };
+    const r = await apiPublique('devisPublic', { id, t });
+    SIGN.devis = r.devis;
+    S = { clients: [], devis: [r.devis], factures: [], depenses: [], params: r.params || {} }; // en mémoire seulement
+    rendreSigner();
+  } catch (e) {
+    app.innerHTML = `<div class="sg-carte" style="text-align:center"><img src="icons/logo.png" alt="Memoria Events" class="sg-logo"><h1>Lien indisponible</h1><p>Ce lien de devis n’est pas valide ou n’est plus disponible. Contactez-nous pour recevoir un nouveau lien.</p></div>`;
+  }
+}
+function rendreSigner(etat) {
+  const d = SIGN.devis, P = params(), E = P.entreprise, c = calcul(d), ev = d.evenement || {};
+  const rep = d.reponse, app = $('#app');
+  const contact = [E.telephone, E.email].filter(Boolean).map(esc).join(' · ');
+  const entete = `<img src="icons/logo.png" alt="Memoria Events" class="sg-logo">`;
+  if (etat === 'signe' || (rep && rep.accepte) || (!rep && (d.statut === 'Signé' || d.statut === 'Réalisé'))) {
+    app.innerHTML = `<div class="sg-carte" style="text-align:center">${entete}
+      <div class="sg-ok">✓</div><h1>Merci ${esc(d.client?.prenom || '')} !</h1>
+      <p>Votre devis est signé${rep?.date ? ' depuis le ' + frDate(rep.date.slice(0, 10)) : ''}.${d.client?.email ? ' Une copie vous a été envoyée par e-mail.' : ''}</p>
+      <div class="sg-bloc" style="text-align:left"><b>Pour confirmer définitivement votre date</b>, il reste à régler l’acompte de <b>${euro(c.acompte)}</b> (${P.acompte} %) par Wero, virement bancaire ou PayPal.
+      ${P.iban ? `<div style="margin-top:8px">IBAN : <b>${esc(P.iban)}</b></div>` : ''}${E.telephone ? `<div style="margin-top:8px">Wero / PayPal : contactez-nous au ${esc(E.telephone)}</div>` : ''}</div>
+      <button class="btn sec" data-act="sgPdf">Télécharger mon devis</button>
+      <p class="aide">${esc(E.nom || 'Memoria Events')}${contact ? ' · ' + contact : ''}</p></div>`;
+    return;
+  }
+  if (etat === 'refuse' || (rep && !rep.accepte) || d.statut === 'Refusé') {
+    app.innerHTML = `<div class="sg-carte" style="text-align:center">${entete}<h1>Réponse bien reçue</h1>
+      <p>Vous avez indiqué ne pas donner suite à ce devis. Merci de nous avoir répondu${d.client?.prenom ? ', ' + esc(d.client.prenom) : ''} !</p>
+      <p>Si vous changez d’avis ou souhaitez une autre proposition, n’hésitez pas à nous contacter.</p>
+      <p class="aide">${esc(E.nom || 'Memoria Events')}${contact ? ' · ' + contact : ''}</p></div>`;
+    return;
+  }
+  const lignes = lignesPDF(d, true);
+  const infos = [['Événement', ev.type], ['Date', frDate(ev.date)], ['Lieu', ev.lieu],
+    ['Horaires', ev.heureDebut || ev.heureFin ? `${(ev.heureDebut || '?').replace(':', 'h')} – ${(ev.heureFin || '?').replace(':', 'h')}` : '']].filter(x => x[1]);
+  app.innerHTML = `
+  <div class="sg-carte">${entete}
+    <div class="sg-titre"><span>Devis</span><b>N° ${esc(d.numero)}</b></div>
+    <p>Bonjour ${esc(d.client?.prenom || nomClient(d.client))},<br>voici votre devis pour votre événement. Vous pouvez le consulter, puis l’accepter en le signant ci-dessous, ou nous indiquer que vous ne souhaitez pas donner suite.</p>
+    ${infos.length ? `<div class="sg-infos">${infos.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
+    <div class="sg-lignes">${lignes.map(l => `<div class="${l.sous ? 'sous' : ''}"><span>${esc(l.t)}</span><span>${esc(l.v)}</span></div>`).join('')}</div>
+    <div class="sg-total"><span>Total TTC</span><b>${euro(c.total)}</b></div>
+    <p class="aide" style="color:var(--texte)">Acompte de ${P.acompte} % à la signature : <b>${euro(c.acompte)}</b> · Solde le jour de l’événement : <b>${euro(c.solde)}</b>${+P.caution > 0 ? `<br>Caution : ${euro(P.caution)} par chèque, non encaissé, remis à l’installation.` : ''}</p>
+    <div class="actions"><button class="btn sec" data-act="sgPdf">Voir le devis (PDF)</button><a class="btn sec" id="sgCgp" href="cgp.pdf" target="_blank" rel="noopener">Conditions générales</a></div>
+  </div>
+
+  <div class="sg-carte" id="sgAccepter">
+    <h2 style="margin-top:0">J’accepte le devis</h2>
+    <label class="champ"><span>Nom et prénom</span><input id="sgNom" value="${esc(nomClient(d.client))}" autocomplete="name"></label>
+    <div class="champ"><span style="display:block;font-size:13px;font-weight:500;color:var(--doux);margin-bottom:4px">Signature (avec le doigt ou la souris)</span>
+      <canvas id="sgCanvas"></canvas><button class="lien" data-act="sgEffacer">Effacer la signature</button></div>
+    <div class="sg-choix"><span>Droit à l’image</span>
+      <label><input type="radio" name="sgImg" value="oui"> J’autorise ${esc(E.nom || 'Memoria Events')} à utiliser des photographies de l’installation du photobooth réalisées lors de mon événement à des fins de communication.</label>
+      <label><input type="radio" name="sgImg" value="non"> Je n’autorise pas l’utilisation de photographies de mon événement.</label></div>
+    <label class="sg-coche"><input type="checkbox" id="sgCgv"> J’ai lu et j’accepte le devis et les Conditions Générales de Prestation. Bon pour accord.</label>
+    <button class="btn" style="width:100%" data-act="sgSigner">Signer le devis</button>
+    <p class="aide" id="sgMsg" style="text-align:center"></p>
+  </div>
+
+  <div class="sg-carte">
+    <h2 style="margin-top:0">Je ne souhaite pas donner suite</h2>
+    <label class="champ"><span>Motif (facultatif)</span><textarea id="sgMotif" placeholder="Ex. : date annulée, autre prestataire…"></textarea></label>
+    <button class="btn danger" style="width:100%" data-act="sgRefuser">Refuser le devis</button>
+  </div>
+  <p class="aide" style="text-align:center">${esc(E.nom || 'Memoria Events')}${contact ? ' · ' + contact : ''}</p>`;
+  fetch('cgp.pdf', { method: 'HEAD' }).then(r => { if (!r.ok) $('#sgCgp')?.remove(); }).catch(() => $('#sgCgp')?.remove());
+  initSignature();
+}
+let SIG_TRACE = false;
+function initSignature() {
+  const cv = $('#sgCanvas'); if (!cv) return;
+  const r = window.devicePixelRatio || 1, w = cv.clientWidth, h = 170;
+  cv.width = w * r; cv.height = h * r; cv.style.height = h + 'px';
+  const ctx = cv.getContext('2d'); ctx.scale(r, r); ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2B211A';
+  let enCours = false;
+  const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  cv.onpointerdown = e => { enCours = true; cv.setPointerCapture(e.pointerId); const [x, y] = pos(e); ctx.beginPath(); ctx.moveTo(x, y); };
+  cv.onpointermove = e => { if (!enCours) return; const [x, y] = pos(e); ctx.lineTo(x, y); ctx.stroke(); SIG_TRACE = true; };
+  cv.onpointerup = cv.onpointercancel = () => { enCours = false; };
+  SIG_TRACE = false;
+}
+async function pdfClient(sig) {
+  const d = Object.assign(clone(SIGN.devis), sig ? { _sig: sig } : {});
+  return await avecCGP(await fairePDFAjuste('DEVIS', d));
+}
+const ACT_SIGNER = {
+  sgEffacer: () => initSignature(),
+  sgPdf: async () => {
+    const o = await pdfClient(SIGN.devis._sig || null);
+    const blob = new Blob([o], { type: 'application/pdf' }), nom = `Devis ${SIGN.devis.numero}.pdf`;
+    const w = window.open(URL.createObjectURL(blob), '_blank'); if (!w) telecharger(blob, nom);
+  },
+  sgSigner: async el => {
+    const nom = $('#sgNom').value.trim(), img = document.querySelector('input[name=sgImg]:checked'), msg = $('#sgMsg');
+    if (!nom) { msg.textContent = 'Indiquez votre nom et prénom.'; return; }
+    if (!SIG_TRACE) { msg.textContent = 'Merci de signer dans le cadre.'; return; }
+    if (!img) { msg.textContent = 'Merci d’indiquer votre choix pour le droit à l’image.'; return; }
+    if (!$('#sgCgv').checked) { msg.textContent = 'Merci de cocher la case d’acceptation.'; return; }
+    el.disabled = true; msg.textContent = 'Signature en cours…';
+    try {
+      const signature = $('#sgCanvas').toDataURL('image/png'), date = new Date().toISOString(), droitImage = img.value === 'oui';
+      const octets = await pdfClient({ img: signature, nom, date, droitImage });
+      await apiPublique('reponseDevis', { id: SIGN.id, t: SIGN.t, accepte: true, nom, droitImage, date, agent: navigator.userAgent.slice(0, 200), signature: signature.split(',')[1], pdf: enBase64(octets) });
+      SIGN.devis.reponse = { accepte: true, date, nom, droitImage }; SIGN.devis.statut = 'Signé'; SIGN.devis._sig = { img: signature, nom, date, droitImage };
+      rendreSigner('signe'); window.scrollTo(0, 0);
+    } catch (e) { el.disabled = false; msg.textContent = /déjà/.test(e.message) ? e.message : 'La signature n’a pas pu être envoyée. Vérifiez votre connexion et réessayez.'; }
+  },
+  sgRefuser: async el => {
+    if (!confirm('Confirmez-vous ne pas donner suite à ce devis ?')) return;
+    el.disabled = true;
+    try {
+      await apiPublique('reponseDevis', { id: SIGN.id, t: SIGN.t, accepte: false, motif: $('#sgMotif').value.trim().slice(0, 500), date: new Date().toISOString() });
+      SIGN.devis.reponse = { accepte: false }; rendreSigner('refuse'); window.scrollTo(0, 0);
+    } catch (e) { el.disabled = false; alert('La réponse n’a pas pu être envoyée. Vérifiez votre connexion et réessayez.'); }
+  }
+};
+
 function message(modele, o) {
   const date = o.evenement?.date ? frDate(o.evenement.date) : '';
   return String(modele || '').replace(/\{prenom\}/g, o.client?.prenom || nomClient(o.client)).replace(/\{nom\}/g, o.client?.nom || '')
@@ -1604,7 +1786,7 @@ function vueRelances() {
 }
 async function relancer(id, mode) {
   const d = S.devis.find(x => x.id === id); if (!d) return;
-  const P = params(), msg = message(P.msgRelance, d);
+  const P = params(), msg = avecLien(message(P.msgRelance, d), d);
   const noter = () => { d.relances = [...(d.relances || []), { date: new Date().toISOString(), mode }]; enregistrer('devis', d); rendre(); };
   if (mode === 'whatsapp') {
     window.open(`https://wa.me/${telWa(d.client.telephone)}?text=${encodeURIComponent(msg)}`, '_blank');
@@ -1630,7 +1812,7 @@ async function actionPDF(mode) {
   const octets = devis && params().joindreCGP !== false ? await avecCGP(doc0) : new Uint8Array(doc0.output('arraybuffer'));
   const doc = { output: t => t === 'blob' ? new Blob([octets], { type: 'application/pdf' }) : 'data:application/pdf;base64,' + enBase64(octets) };
   const nom = `${devis ? 'Devis' : 'Facture'} ${o.numero} - ${nomClient(o.client)}.pdf`.replace(/[\\/:*?"<>|]/g, '');
-  const P = params(), msg = message(devis ? P.msgDevis : P.msgFacture, o);
+  const P = params(), msg = devis ? avecLien(message(P.msgDevis, o), o) : message(P.msgFacture, o);
   const marquerEnvoye = () => { if (devis && !o.envoyeLe) { o.envoyeLe = new Date().toISOString(); enregistrer('devis', o); brouillon.envoyeLe = o.envoyeLe; } if (devis && o.statut === 'Brouillon') { o.statut = 'Envoyé'; enregistrer('devis', o); brouillon.statut = 'Envoyé'; const s = document.querySelector('[data-k="statut"]'); if (s) s.value = 'Envoyé'; } };
 
   if (mode === 'voir') {
@@ -1776,6 +1958,12 @@ const ACT = {
   relancer: el => relancer(el.dataset.v, el.dataset.mode),
   reporter: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.relanceReportee = plusJours(aujourdhui(), 3); enregistrer('devis', d); toast('Je te le rappellerai dans 3 jours'); rendre(); },
   pasRelance: el => { const d = S.devis.find(x => x.id === el.dataset.v); d.pasDeRelance = true; enregistrer('devis', d); toast('Plus de relance pour ce devis'); rendre(); },
+  copierLien: async () => {
+    if (!validerDevis()) return;
+    const o = S.devis.find(x => x.id === brouillon.id), l = lienSignature(o);
+    try { await navigator.clipboard.writeText(l); toast('Lien copié : tu peux le coller dans un SMS ou un message'); }
+    catch (e) { prompt('Lien de signature :', l); }
+  },
   annee: el => { anneeStats = (anneeStats || +aujourdhui().slice(0, 4)) + (+el.dataset.v); rendre(); },
   sauvegarde: () => telecharger(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }), `memoria-sauvegarde-${aujourdhui()}.json`)
 };
@@ -1811,11 +1999,16 @@ document.addEventListener('input', surSaisie);
 document.addEventListener('change', surSaisie);
 
 // ---------- démarrage ----------
-reparerClients(); garder();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 chargerLogo(); chargerCGP();
-rendre();
-if (CFG && !CFG.local) synchroniser(true);
+if (location.hash.startsWith('#signer/')) {
+  Object.assign(ACT, ACT_SIGNER);
+  modeSigner();
+} else {
+  reparerClients(); garder();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+  rendre();
+  if (CFG && !CFG.local) synchroniser(true);
+}
 </script>
 </body>
 </html>
