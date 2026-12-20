@@ -487,8 +487,10 @@ function calcul(d) {
   }
   if (+d.remise > 0) L.push({ designation: 'Remise', detail: d.remiseMotif || '', montant: -(+d.remise) });
   const total = arrondi(L.reduce((s, l) => s + (+l.montant || 0), 0));
-  const acompte = Math.round(total * (+params().acompte || 0)) / 100;
-  return { lignes: L, total, acompte, solde: arrondi(total - acompte) };
+  // si un acompte a déjà été reçu (ex. : changement de formule après signature), c'est ce montant qui compte
+  const verse = d.acompteRecu?.ok && +d.acompteRecu.montant > 0 ? arrondi(+d.acompteRecu.montant) : 0;
+  const acompte = verse || Math.round(total * (+params().acompte || 0)) / 100;
+  return { lignes: L, total, acompte, solde: arrondi(total - acompte), verse, acompteRecuLe: verse ? d.acompteRecu.date || '' : '' };
 }
 // ---------- bénéfice net : charges sociales, impôt, carburant ----------
 // Barème de l'impôt sur le revenu 2026 (revenus 2025) — à mettre à jour chaque année
@@ -794,6 +796,7 @@ function vueDevis(id) {
   </div>
   ${brouillon.demande ? `<div class="reco" style="background:#F1E2CC;color:#7A4E22">📩 <b>Demande reçue le ${frDate(brouillon.demande.date.slice(0, 10))}</b> via ta page de demande de devis${brouillon.demande.invites ? ' · ' + esc(brouillon.demande.invites) + ' invités' : ''}${brouillon.demande.message ? `<br>« ${esc(brouillon.demande.message)} »` : ''}<br><small>Vérifie la distance et les options, puis envoie le devis.</small></div>` : ''}
   ${brouillon.complementDe ? `<div class="reco" style="background:#F1E2CC;color:#7A4E22">➕ Devis complémentaire au devis <a href="#devis/${brouillon.complementDe}">${esc(brouillon.complementNumero || '')}</a> (même événement, sans frais de déplacement ni caution).</div>` : ''}
+  ${fac && !fac.avoir && !fac.soldePaye && brouillon.statut !== 'Annulé' && arrondi(fac.total) !== calcul(brouillon).total ? `<div class="reco" style="background:#F1E2CC;color:#7A4E22">✎ Le devis a changé : la facture ${esc(fac.numero)} indique ${euro(fac.total)} au lieu de ${euro(calcul(brouillon).total)}.${avoirsDe(fac).length ? ' Un avoir y est rattaché : corrige-la avec un nouvel avoir.' : `<br><small>Si elle n’a pas encore été envoyée, mets-la à jour. Sinon, corrige-la avec un avoir.</small><div style="margin-top:8px"><button class="btn petit" data-act="majFacture">Mettre la facture à jour</button></div>`}</div>` : ''}
   ${blocAnnulation(brouillon)}
   ${existe && estSigne(brouillon) && !brouillon.complementDe ? blocFiche(brouillon) + blocSuivi() : ''}
 
@@ -860,7 +863,7 @@ function majRecap() {
     + (brouillon.trajets === 'auto' ? (nt > 1 ? 'Automatique : 2 trajets car location en autonomie (installation puis récupération).' : 'Automatique : 1 trajet car l’animateur reste sur place.') : '');
   $('#recap').innerHTML = `
     <div class="tot"><span>Total TTC</span><b>${euro(c.total)}</b></div>
-    <details><summary>Acompte ${params().acompte} % : ${euro(c.acompte)} · Solde : ${euro(c.solde)} ▾</summary>
+    <details><summary>${c.verse ? `Acompte versé : ${euro(c.verse)} · ${c.solde < 0 ? 'Trop-perçu : ' + euro(-c.solde) : 'Reste : ' + euro(c.solde)}` : `Acompte ${params().acompte} % : ${euro(c.acompte)} · Solde : ${euro(c.solde)}`} ▾</summary>
     ${c.lignes.map(l => `<div class="lg"><span>${esc(l.designation)}</span><span>${euro(l.montant)}</span></div>`).join('')}
     ${(() => { const n = netPrestation(brouillon), f = params().fiscal; return `
     <div class="lg" style="margin-top:6px"><span>Coût kilométrique (${String((+brouillon.km || 0) * 2 * (brouillon.trajets === undefined ? (+f.allersRetours || 1) : nbTrajets(brouillon))).replace('.', ',')} km × ${String(f.coutKm).replace('.', ',')} €)</span><span>- ${euro(n.carb)}</span></div>
@@ -1825,12 +1828,19 @@ async function fairePDF(genre, o, K = 0) {
       police(SERIF, 'bold', 17, BR); T(montant, x + 4, y + 15);
       police('helvetica', 'normal', 10, TX); T(sous, x + 4, y + 20.5);
     };
-    boite(M, `Acompte de ${P.acompte} %`, euro(c.acompte), 'à la signature du devis');
-    boite(bx2, 'Solde', euro(c.solde), 'le jour de l’événement');
+    const dejaVerse = devis && c.verse;
+    if (dejaVerse) {
+      boite(M, 'Acompte déjà versé', euro(c.verse), c.acompteRecuLe ? 'reçu le ' + frDate(c.acompteRecuLe) : 'reçu');
+      boite(bx2, c.solde < 0 ? 'Trop-perçu' : 'Reste à payer', euro(Math.abs(c.solde)), c.solde < 0 ? 'remboursé au client' : 'le jour de l’événement');
+    } else {
+      boite(M, `Acompte de ${P.acompte} %`, euro(c.acompte), 'à la signature du devis');
+      boite(bx2, 'Solde', euro(c.solde), 'le jour de l’événement');
+    }
     y += 32 - 2 * K;
-    paragraphe(`Acompte de ${P.acompte} % (${euro(c.acompte)}) à la signature du devis, par Wero, virement bancaire ou Paypal. Le devis ne sera considéré comme accepté et la réservation définitivement confirmée qu’à réception de l’acompte.`);
+    if (dejaVerse) paragraphe(`L’acompte de ${euro(c.verse)} déjà versé${c.acompteRecuLe ? ' le ' + frDate(c.acompteRecuLe) : ''} est déduit du montant total de la prestation.${c.solde < 0 ? ` Le trop-perçu de ${euro(-c.solde)} sera remboursé au client.` : ''}`);
+    else paragraphe(`Acompte de ${P.acompte} % (${euro(c.acompte)}) à la signature du devis, par Wero, virement bancaire ou Paypal. Le devis ne sera considéré comme accepté et la réservation définitivement confirmée qu’à réception de l’acompte.`);
     y += 1.5;
-    paragraphe(`Le solde de la prestation (${euro(c.solde)}) devra être réglé au plus tard le jour de l’événement, avant le début de la prestation. Le paiement pourra être effectué par espèces, virement bancaire, Wero ou PayPal. À défaut de réception du paiement dans ce délai, ${nomE} se réserve le droit de ne pas assurer la prestation.`);
+    if (!(dejaVerse && c.solde <= 0)) paragraphe(`Le ${dejaVerse ? 'reste à payer' : 'solde de la prestation'} (${euro(c.solde)}) devra être réglé au plus tard le jour de l’événement, avant le début de la prestation. Le paiement pourra être effectué par espèces, virement bancaire, Wero ou PayPal. À défaut de réception du paiement dans ce délai, ${nomE} se réserve le droit de ne pas assurer la prestation.`);
     if (P.iban) { y += 0.5; mixte([['IBAN : ', true], [P.iban, false]], M, y, 10); y += 6.5; }
     if (cautionDemandee(o)) {
       y += 1.5;
@@ -2559,6 +2569,14 @@ const ACT = {
   },
   supprimerDevis: () => { if (confirm('Supprimer définitivement ce devis ?')) { effacer('devis', brouillon.id); toast('Devis supprimé'); aller('#devis'); } },
   sauverFacture: () => sauverFactureBrouillon(false),
+  majFacture: () => {
+    if (!validerDevis()) return;
+    const d = S.devis.find(x => x.id === brouillon.id), f = S.factures.find(x => x.devisId === d.id && !x.avoir), c = calcul(d);
+    if (!f) return;
+    Object.assign(f, { lignes: c.lignes, total: c.total, formule: d.formule, options: clone(d.options || {}), km: d.km, trajets: d.trajets, supplementDeplacement: d.supplementDeplacement, remise: d.remise, remiseMotif: d.remiseMotif, evenement: clone(d.evenement) });
+    if (!f.acomptePaye) f.acompte = c.acompte;
+    f.statut = statutFacture(f); enregistrer('factures', f); toast('Facture ' + f.numero + ' mise à jour'); rendre();
+  },
   supprimerFacture: () => {
     const f = S.factures.find(x => x.id === brouillon.id);
     if (!f || !factureSupprimable(f)) { toast('Cette facture ne peut plus être supprimée.'); return; }
