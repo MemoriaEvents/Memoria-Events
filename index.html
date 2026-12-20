@@ -311,7 +311,7 @@ const DEFAUT_PARAMS = {
   mentionTVA: '', iban: '', mentionsFacture: '',
   msgDevis: 'Bonjour {prenom},\n\nVeuillez trouver ci-joint votre devis {numero} pour votre événement du {date}, d’un montant de {total} TTC.\n\nPour confirmer votre réservation, il vous suffit de me renvoyer le devis signé accompagné de l’acompte.\n\nJe reste à votre disposition pour toute question.\n\nBelle journée,\nMemoria Events',
   relanceJours: 5, acompteJours: 2, declaration: 'trimestrielle', declarations: {}, lienAvis: '',
-  checklist: 'Borne photo\nImprimante + câbles\nKit papier (vérifier le stock)\nPied / trépied\nÉclairage\nAccessoires et panneaux\nRallonge et multiprise\nTablette / écran et chargeur\nModèle de cadre personnalisé chargé',
+  checklist: 'Borne photo\nImprimante + câbles\nKit papier (vérifier le stock)\nAccessoires\nRallonge et multiprise',
   msgAcompte: 'Bonjour {prenom},\n\nMerci encore d’avoir signé votre devis pour votre événement du {date} !\n\nPour confirmer définitivement la réservation, il reste à régler l’acompte de {acompte} (par Wero, virement bancaire ou PayPal).\n\nN’hésitez pas à me dire si vous avez la moindre question.\n\nBelle journée,\nMemoria Events',
   msgJ3: 'Bonjour {prenom},\n\nVotre événement approche ! Petit rappel pratique :\n\n• Installation du photobooth : {installation}\n• Lieu : {lieu}\n• Horaires : {horaires}\n\nMerci de prévoir une prise électrique à proximité et un espace d’environ 3 m × 3 m. Pensez aussi à préparer le chèque de caution, qui vous sera rendu à la récupération du matériel.\n\nÀ très vite,\nMemoria Events',
   msgApres: 'Bonjour {prenom},\n\nMerci encore de nous avoir fait confiance pour votre événement ! Nous espérons que vous et vos invités avez passé un excellent moment.\n\nVous pouvez retrouver toutes vos photos ici :\n{galerie}\n\nSi vous avez apprécié notre photobooth, un petit avis nous aiderait énormément :\n{avis}\n\nÀ bientôt,\nMemoria Events',
@@ -2214,6 +2214,10 @@ if (location.hash.startsWith('#signer/')) {
   modeSigner();
 } else {
   reparerClients(); garder();
+  // ancienne check-list par défaut déjà enregistrée : on passe à la nouvelle
+  if (S.params && S.params.checklist && /Pied \/ trépied/.test(S.params.checklist) && /Modèle de cadre personnalisé chargé/.test(S.params.checklist)) {
+    const p = clone(S.params); p.checklist = DEFAUT_PARAMS.checklist; enregistrerParams(p);
+  }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
   rendre();
   if (CFG && !CFG.local) synchroniser(true);
