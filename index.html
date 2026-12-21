@@ -1972,8 +1972,13 @@ function lignesPDF(o, regrouper) {
 }
 
 let CGP = null;
+let cgpLe = 0;
+// les CGP sont rechargées toutes les 2 minutes au plus, pour prendre en compte une nouvelle version sans fermer l'appli
 function chargerCGP() {
-  if (!CGP) CGP = fetch('cgp.pdf', { cache: 'no-cache' }).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  if (!CGP || Date.now() - cgpLe > 120000) {
+    const ancien = CGP; cgpLe = Date.now();
+    CGP = fetch('cgp.pdf', { cache: 'no-cache' }).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null).then(b => b || (ancien ? ancien : null));
+  }
   return CGP;
 }
 async function avecCGP(doc) {
