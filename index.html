@@ -314,7 +314,7 @@ const AU_DELA_KM = 190;
 const STATUTS_DEVIS = ['Brouillon', 'Envoyé', 'Signé', 'Réalisé', 'Refusé', 'Annulé'];
 // un devis « Réalisé » reste un devis signé (événement terminé)
 const estSigne = d => d.statut === 'Signé' || d.statut === 'Réalisé';
-const TYPES_EVT = ['Mariage', 'Anniversaire', 'Baptême', 'Soirée d’entreprise', 'Gala', 'Bar/Bat Mitzvah', 'Fête privée', 'Autre'];
+const TYPES_EVT = ['Mariage', 'Anniversaire', 'Baptême', 'Soirée d’entreprise', 'Gala', 'Bar/Bat Mitzvah', 'Baby shower', 'Gender reveal', 'Fête privée', 'Autre'];
 const DEFAUT_PARAMS = {
   entreprise: { nom: 'Memoria Events', adresse: '', telephone: '', email: '', site: '', siret: '' },
   prix: { ESSENTIEL: 350, PREMIUM: 520, LUXE: 690, anim4: 80, anim6: 120, anim8: 160, livreOr: 70, cle: 30, fond: 60, heureSup: 50 },
