@@ -2326,7 +2326,7 @@ function rendreSigner(etat) {
   app.innerHTML = `
   <div class="sg-carte">${entete}
     <div class="sg-titre"><span>Devis</span><b>N° ${esc(d.numero)}</b></div>
-    <p>Bonjour ${esc(d.client?.prenom || nomClient(d.client))},<br>voici votre devis pour votre événement. Vous pouvez le consulter, puis l’accepter en le signant ci-dessous, ou nous indiquer que vous ne souhaitez pas donner suite.</p>
+    <p>Bonjour ${esc(d.client?.prenom || nomClient(d.client))},</p><p>Voici votre devis pour votre événement.<br>Vous pouvez le consulter, puis l’accepter en le signant ci-dessous, ou nous indiquer que vous ne souhaitez pas donner suite.</p>
     ${infos.length ? `<div class="sg-infos">${infos.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
     <div class="sg-lignes">${lignes.map(l => `<div class="${l.sous ? 'sous' : ''}"><span>${esc(l.t)}</span><span>${esc(l.v)}</span></div>`).join('')}</div>
     <div class="sg-total"><span>Total TTC</span><b>${euro(c.total)}</b></div>
